@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Play the Haxball Daily Challenge: one daily tactical puzzle, plan 3 moves, score, share your result and come back tomorrow. Günlük haxball meydan okuma ve taktik bulmaca; desafio diário de Haxball e desafío diario."><meta name="keywords" content="haxball replay, haxball challenge, haxball challenger, haxball IA, haxball AI, haxball tactics, haxball tática, replay analyzer, haxball 3v3, futsal haxball"><link rel="canonical" href="https://haxballboard.netlify.app/desafios"><meta property="og:title" content="JOJO Haxball — Desafio de replay 3v3"><meta property="og:description" content="Monte a jogada e faça gol contra a defesa azul. Haxball replay challenge grátis."><meta property="og:type" content="website"><meta property="og:url" content="https://haxballboard.netlify.app/desafios"><script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"JOJO Haxball Desafio","url":"https://haxballboard.netlify.app/desafios","genre":"Sports","gamePlatform":"Web browser","description":"Haxball replay challenge 3v3 contra a defesa azul do THOR"}</script><meta property="og:site_name" content="JOJO Haxball"><meta property="og:locale" content="pt_BR"><meta property="og:image" content="https://haxballboard.netlify.app/favicon.svg"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Haxball Replay Challenge · JOJO Haxball"><meta name="twitter:description" content="Desafio de replay 3v3 contra a IA azul do THOR."><meta name="robots" content="index,follow,max-image-preview:large"><title>THOR latest v33 · JOJO Haxball</title>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Play the Haxball Daily Challenge: one daily tactical puzzle, plan 3 moves, score, share your result and come back tomorrow. Günlük haxball meydan okuma ve taktik bulmaca; desafio diário de Haxball e desafío diario."><meta name="keywords" content="haxball replay, haxball challenge, haxball challenger, haxball IA, haxball AI, haxball tactics, haxball tática, replay analyzer, haxball 3v3, futsal haxball"><link rel="canonical" href="https://haxballboard.netlify.app/desafios"><meta property="og:title" content="JOJO Haxball — Desafio de replay 3v3"><meta property="og:description" content="Monte a jogada e faça gol contra a defesa azul. Haxball replay challenge grátis."><meta property="og:type" content="website"><meta property="og:url" content="https://haxballboard.netlify.app/desafios"><script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"JOJO Haxball Desafio","url":"https://haxballboard.netlify.app/desafios","genre":"Sports","gamePlatform":"Web browser","description":"Haxball replay challenge 3v3 contra a defesa azul do THOR"}</script><meta property="og:site_name" content="JOJO Haxball"><meta property="og:locale" content="pt_BR"><meta property="og:image" content="https://haxballboard.netlify.app/favicon.svg"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Haxball Replay Challenge · JOJO Haxball"><meta name="twitter:description" content="Desafio de replay 3v3 contra a IA azul do THOR."><meta name="robots" content="index,follow,max-image-preview:large"><title>THOR latest v34 · JOJO Haxball</title>
 <script>/* aud36 cedo: fora do site, API nao chama (sem CORS/404 no preview) */
 (()=>{const noSite=/haxballboard\.netlify\.app$/.test(location.hostname)||location.hostname==='localhost';
  if(noSite||window.__aud36fetch)return;window.__aud36fetch=1;
@@ -1296,7 +1296,7 @@ $('see').hidden=infiniteContinue;
 $('repeatSame').hidden=!(window.HBR2_DAILY_CANDIDATE&&finalInfinite&&GEN?.hbr2&&!GEN?.won);
 $('lose').style.display='block';
 if(finalInfinite){$('challengeRankingBoard').value='infinite-global';$('challengeAccountStatus').textContent='Enviando sua pontuação para o ranking...';void finishChallengeRankedRun(infiniteScore,infiniteWins,hard)}
-/* aud110: Infinito segura no ERROU ate votar nas estrelas ou pular (sem timer de 900ms) */
+/* fix2330: Infinito segura no ERROU ate votar nas estrelas ou pular (sem timer de 900ms) */
 }
 function close(){$('lose').style.display='none';busy=0}
 $('go').onclick=()=>{
@@ -7729,101 +7729,10 @@ window.addEventListener('keydown',e=>{if((e.key!=='r'&&e.key!=='R')||e.ctrlKey||
 })();
 </script>
 
-<script>// avaliar-1a5-jojos: garante as 5 estrelas no fim (desafio e latest), sem mudar o resto
-(()=>{if(window.__avaliar1a5)return;window.__avaliar1a5=1;
- function injeta(){const win=document.getElementById('win'),wt=document.getElementById('wt');
-  if(!win||!wt||win.style.display!=='grid'||!wt.textContent.trim())return;
-  if(wt.querySelector('.dif-estrelas'))return;
-  const box=document.createElement('div');box.className='dif-estrelas';
-  box.style.cssText='margin:12px 0 2px;text-align:center';
-  const lab=document.createElement('div');lab.textContent='O que achou da dificuldade?';
-  lab.style.cssText='font-weight:800;margin-bottom:6px';box.append(lab);
-  const row=document.createElement('div');row.style.cssText='display:flex;gap:6px;justify-content:center';
-  for(let i=1;i<=5;i++){const b=document.createElement('button');b.type='button';b.textContent='★';b.dataset.n=i;
-   b.setAttribute('aria-label',i+' de 5 estrelas');
-   b.style.cssText='font-size:30px;line-height:1;background:none;border:0;cursor:pointer;color:#5b5470;padding:2px';
-   b.onclick=async()=>{row.querySelectorAll('button').forEach(x=>x.style.color=+x.dataset.n<=i?'#ffd34d':'#5b5470');
-    lab.textContent='Obrigado pela avaliação!';
-    try{await fetch('/api/thor-review/dificuldade',{method:'POST',headers:{'Content-Type':'application/json'},
-     body:JSON.stringify({stars:i,nome:(()=>{try{return JSON.parse(localStorage.getItem('jojo.challenge.identity.v1')||'null')?.nickname||'visitante'}catch(_){return 'visitante'}})(),contexto:location.pathname.includes('hbr2-desafio')?'laboratorio':'desafio-publico',desafioId:(window.desafioIdAtual?window.desafioIdAtual():null)})})}catch(_){}};
-   row.append(b)}
-  box.append(row);wt.append(box)}
- new MutationObserver(injeta).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});
- setInterval(injeta,500);injeta()})();
-</script>
-
-<style id="aud110-jogada-esquerda-css">
-/* aud110 (jojos 01/01 23:10): faixa JOGADA sai debaixo do campo (cortada)
-   e vai pra coluna esquerda, embaixo de Mudar hotkeys e acima de
-   COMO JOGAR, chips 1-5/PASSE/FINALIZACAO empilhados na vertical.
-   Layout do Desafio (Claude) intacto: so a faixa muda de lugar. */
-@media(min-width:901px){
- html body:not(.lab2000) #aud31-stage#aud31-stage#aud31-stage{grid-template-columns:190px var(--jw,800px)!important}
- html body #aud41-jogadores#aud41-jogadores{display:flex!important;flex-direction:column!important;
-  align-self:stretch!important;height:auto!important;min-height:0!important;overflow:visible!important}
- html body #aud41-jogadores#aud41-jogadores>h3{order:1!important}
- html body #aud41-jogadores#aud41-jogadores>#pick{order:2!important}
- html body #aud41-jogadores#aud41-jogadores>#jsBarBtn{order:3!important}
- html body #aud41-jogadores#aud41-jogadores>#aud53-hotkeys{order:4!important}
- html body #aud41-jogadores#aud41-jogadores>#aud47-faixa{order:5!important}
- html body #aud41-jogadores#aud41-jogadores>#jjf{order:6!important}
- html body #aud41-jogadores#aud41-jogadores>#howToPlayButton{order:7!important;flex:1 1 auto!important;
-  margin:6px 0 0!important;min-height:92px!important;aspect-ratio:auto!important}
- html body #aud41-jogadores#aud41-jogadores>#ord{order:8!important}
- html body #aud41-jogadores#aud41-jogadores>#jjz{order:9!important}
- /* chips mesmos de sempre (#aud47-faixa), agora verticais na coluna */
- html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa{display:flex!important;
-  flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;
-  gap:3px!important;width:100%!important;min-width:0!important;margin:6px 0 0!important;
-  padding:6px!important;border:2px solid #6b4a8f!important;border-radius:12px!important;
-  background:#241b33!important;box-sizing:border-box!important}
- html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa::before{content:'JOGADA';
-  color:#ffe14a;font:900 13px sans-serif;text-align:center;letter-spacing:.04em}
- html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa .lim{display:none!important}
- html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa .chip{display:block!important;
-  flex:none!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;
-  text-align:center!important;white-space:normal!important;overflow:visible!important;
-  text-overflow:clip!important;font-size:11px!important;font-weight:800!important;line-height:1.1!important;
-  padding:2px 3px!important;min-height:0!important;height:auto!important;border-radius:8px!important;cursor:pointer!important}
- /* editar/trancar/apagar (#jjf) logo abaixo dos chips, sem titulo duplicado
-    e sem a faixa vazia embaixo do campo */
- html body #aud41-jogadores#aud41-jogadores #jjf#jjf{display:flex!important;flex-direction:column!important;
-  align-items:stretch!important;justify-content:flex-start!important;gap:4px!important;
-  width:100%!important;height:auto!important;min-height:0!important;margin:4px 0 0!important;
-  padding:5px!important;box-sizing:border-box!important;overflow:visible!important}
- html body #aud41-jogadores#aud41-jogadores #jjf#jjf::before{content:none!important}
- html body #aud41-jogadores#aud41-jogadores #jjf#jjf:has(>.v){display:none!important}
- html body #aud41-jogadores#aud41-jogadores #jjf#jjf .i{flex:none!important;width:100%!important;
-  box-sizing:border-box!important;justify-content:space-between!important}
- html body #aud41-jogadores#aud41-jogadores #jjf#jjf .i span{white-space:normal!important;line-height:1.15!important;flex:1!important;min-width:0!important}
- html body #aud41-jogadores#aud41-jogadores #jjf#jjf .i{padding:2px 4px!important;font-size:11px!important}
- html body #aud41-jogadores#aud41-jogadores #jjf#jjf button{padding:1px 3px!important;font-size:11px!important}
-}
-/* 1366x768 e alturas baixas: coluna compacta pra JOGADA + COMO JOGAR
-   caberem em 100%, sem rolagem lateral nem corte embaixo */
-@media(min-width:901px) and (max-height:860px){
- html body #aud41-jogadores#aud41-jogadores{padding:5px!important;gap:2px!important}
- html body #aud41-jogadores#aud41-jogadores h3{margin:0 0 3px!important;font-size:11px!important}
- html body #aud41-jogadores#aud41-jogadores #pick{gap:3px!important}
- html body #aud41-jogadores#aud41-jogadores #pick button{min-height:24px!important;height:auto!important;
-  padding:2px!important;font-size:12px!important;margin:0!important}
- html body #aud41-jogadores#aud41-jogadores #jsBarBtn,
- html body #aud41-jogadores#aud41-jogadores #aud53-hotkeys{min-height:24px!important;height:auto!important;
-  padding:2px 4px!important;font-size:11px!important;margin-top:2px!important}
- html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa{margin-top:3px!important;padding:3px!important;gap:1px!important}
- html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa::before{font-size:11px!important}
- html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa .chip{font-size:9.5px!important;padding:0 2px!important;line-height:1.05!important}
- html body #aud41-jogadores#aud41-jogadores #howToPlayButton#howToPlayButton{min-height:42px!important;
-  font-size:13px!important;margin-top:3px!important;flex:0 0 42px!important}
- /* com acoes marcadas, editar/trancar/apagar rola dentro da caixinha
-    pra nao empurrar o COMO JOGAR pra fora da tela em 1366x768 */
- html body #aud41-jogadores#aud41-jogadores #jjf#jjf{max-height:40px!important;overflow-y:auto!important;padding:3px!important;margin-top:3px!important}
- html body #aud41-jogadores#aud41-jogadores #howToPlayButton#howToPlayButton .how-icon{display:none!important}
- html body #aud41-jogadores#aud41-jogadores #howToPlayButton#howToPlayButton{padding:2px!important;line-height:1.05!important;gap:2px!important}
-}
-</style>
-<style id="aud110-estrelas-erro-css">
-/* aud110: estrelas 1-5 tambem na tela de ERRO (#lose), igual ao GOL */
+<style id="fix2330-estrelas-erro-css">
+/* fix2330 (jojos 01/01 23:30): modelo antigo do Desafio, SO as estrelas.
+   GOL ja tinha as dele (dificuldade-1525); aqui entra a do ERRO (#lose).
+   Nada de JOGADA na esquerda no Desafio: isso e so do latest (camada). */
 #lose .dif-estrelas-erro{margin:12px 0 2px;text-align:center}
 #lose .dif-estrelas-erro .dif-lab{font-weight:800;margin-bottom:6px}
 #lose .dif-estrelas-erro .dif-row{display:flex;gap:6px;justify-content:center}
@@ -7831,30 +7740,13 @@ window.addEventListener('keydown',e=>{if((e.key!=='r'&&e.key!=='R')||e.ctrlKey||
  cursor:pointer;color:#5b5470;padding:2px}
 #lose #pularErro110{background:#22c55e;color:#06280f;font-weight:900}
 </style>
-<script id="aud110-js">
-// aud110 (jojos 01/01 23:10): 1) estrelas no ERRO segurando o Infinito
-// ate votar ou pular; 2) JOGADA na coluna esquerda (hotkeys -> JOGADA
-// -> COMO JOGAR). GOL mantem as estrelas dele, sem duplicar.
+<script id="fix2330-estrelas-erro-js">
+// fix2330: estrelas 1-5 no ERRO segurando o Infinito ate votar ou pular.
+// Votar NAO espera o fetch pra avancar (era o bug: estrela clicada e a
+// tela travada esperando a rede). POST vai com keepalive, mesmo payload
+// do bloco antigo do GOL.
 (()=>{
  const $=id=>document.getElementById(id);
- /* ---- JOGADA na esquerda ---- */
- const moveJogada=()=>{
-  if(innerWidth<=900)return;
-  const rail=$('aud41-jogadores'),hot=$('aud53-hotkeys'),how=$('howToPlayButton'),
-        fx=$('aud47-faixa'),jjf=$('jjf');
-  if(!rail||!how)return;
-  // ordem visual e do CSS (order); aqui so garante o pai certo, entre
-  // Mudar hotkeys e COMO JOGAR, mesmo com os arruma() antigos rodando
-  [fx,jjf].forEach(el=>{
-   if(el&&el.parentElement!==rail){
-    if(how.parentElement===rail)rail.insertBefore(el,how);
-    else rail.append(el);}});
-  if(hot&&hot.parentElement===rail&&fx&&fx.parentElement===rail&&
-     !(hot.compareDocumentPosition(fx)&Node.DOCUMENT_POSITION_FOLLOWING))
-   rail.insertBefore(fx,how);
- };
- try{moveJogada()}catch(_){} setInterval(()=>{try{moveJogada()}catch(_){}},250);
- /* ---- estrelas no ERRO ---- */
  const lose=$('lose'),lt=$('lt');if(!lose||!lt)return;
  let votou=false,avancou=false,visivel=false;
  const ehInfinitoErro=()=>{try{return n===5&&!DIA&&lives>0}catch(_){return false}};
@@ -7878,19 +7770,18 @@ window.addEventListener('keydown',e=>{if((e.key!=='r'&&e.key!=='R')||e.ctrlKey||
    for(let i=1;i<=5;i++){const b=document.createElement('button');
     b.type='button';b.textContent='★';b.dataset.n=i;
     b.setAttribute('aria-label',i+' de 5 estrelas');
-    b.onclick=async()=>{
+    b.onclick=()=>{
      if(votou)return;votou=true;
      row.querySelectorAll('button').forEach(x=>
       x.style.color=+x.dataset.n<=i?'#ffd34d':'#5b5470');
      lab.textContent='Obrigado pela avaliação!';
-     try{await fetch('/api/thor-review/dificuldade',{method:'POST',
+     try{fetch('/api/thor-review/dificuldade',{method:'POST',keepalive:true,
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({stars:i,
        nome:(()=>{try{return JSON.parse(localStorage.getItem('jojo.challenge.identity.v1')||'null')?.nickname||'visitante'}catch(_){return 'visitante'}})(),
        pais:(()=>{try{return new Intl.DisplayNames(['pt'],{type:'region'}).of((navigator.language.split('-')[1]||'').toUpperCase())||navigator.language}catch(_){return navigator.language}})(),
        contexto:location.pathname.includes('hbr2-desafio')?'laboratorio':'desafio-publico',
-       desafioId:(window.desafioIdAtual?window.desafioIdAtual():null)})})}catch(_){}
-     // votou: libera o avanco do Infinito (antes era timer de 900ms)
+       desafioId:(window.desafioIdAtual?window.desafioIdAtual():null)})}).catch(()=>{})}catch(_){}
      if(ehInfinitoErro())setTimeout(avanca,500);};
     row.append(b)}
    box.append(row);
@@ -7903,7 +7794,6 @@ window.addEventListener('keydown',e=>{if((e.key!=='r'&&e.key!=='R')||e.ctrlKey||
    pular.onclick=avanca;
    const botoes=lose.querySelector('p');
    if(botoes)botoes.append(pular);else lose.append(pular);}
-  // pular so no Infinito (nos outros modos retry/ver de novo ja avancam)
   pular.hidden=!ehInfinitoErro();
  };
  new MutationObserver(garante).observe(lose,
@@ -7911,6 +7801,8 @@ window.addEventListener('keydown',e=>{if((e.key!=='r'&&e.key!=='R')||e.ctrlKey||
  setInterval(garante,300);garante();
 })();
 </script>
+
+<!-- avaliar-1a5-jojos -->
 <script>
 /* THOR cria/desenha de verdade (jojos 01/01/2027 21:35): busca
    deterministica passe+chute contra o azul, teto 2,5s. O solve
@@ -8006,9 +7898,8 @@ html body:not(.casa) #aud31-stage#aud31-stage#aud31-stage{grid-template-rows:aut
 html body:not(.casa) #aud34-cmds#aud34-cmds#aud34-cmds{grid-area:1/1/2/3!important}
 html body:not(.casa) #aud41-jogadores#aud41-jogadores#aud41-jogadores{grid-area:2/1/3/2!important}
 html body:not(.casa) #aud31-stage#aud31-stage#aud31-stage>canvas#c#c#c#c{grid-area:2/2/3/3!important;max-width:100%!important}
-/* aud110: JOGADA (#jjf + chips) mora na coluna esquerda, embaixo de
-   Mudar hotkeys e acima de COMO JOGAR (aud110 no base) — nunca mais
-   na linha 3 embaixo do campo, onde cortava. */
+/* fix2330: JOGADA (#jjf + chips) mora na coluna esquerda SO no latest
+   (bloco fix2330 no fim desta camada) — nunca no Desafio publico. */
 html body:not(.casa) #aud41-jogadores#aud41-jogadores#aud41-jogadores #jjf#jjf#jjf{grid-area:auto!important;width:100%!important;height:auto!important;min-height:0!important}
 </style>
 <style id="design2149c">
@@ -8095,45 +7986,57 @@ html body:not(.casa) #passWaitRow#passWaitRow#passWaitRow input[type=range]{flex
      (POST /api/thor-review/jogadas-salvas, frame real da cena, sem
      frames:[]). Rotulo honesto: guardado em Modelos, ainda nao foi
      pro THOR e ele nao aprendeu na hora. -->
-<style id="thor-curioso2310-css">
-#thorCurioso2310{border:2px solid #9b7cff;border-radius:14px;background:#17102b;padding:12px;margin:10px 0;color:#f6f3ff;text-align:left}
-#thorCurioso2310 b.tit{display:block;font-size:15px;margin-bottom:6px}
-#thorCurioso2310 .perg{font-size:15px;line-height:1.45;margin:0 0 10px}
-#thorCurioso2310 .ops{display:flex;flex-wrap:wrap;gap:7px}
-#thorCurioso2310 .ops button{background:#241f3d;color:#f6f3ff;border:2px solid #6d5bb5;border-radius:999px;padding:9px 13px;font-weight:800;font-size:13px;cursor:pointer;text-align:left}
+<style id="thor-curioso2341-css">
+/* fix2341 jojos 23:41: curioso na faixa vazia ao lado de Voltar pra
+   Modelos, portugues simples, sem coordenada, 2 perguntas: responde a
+   1a duvida -> ele gera outra pergunta+botoes da resposta -> finaliza
+   enviando pra mente dele (reflexao), nunca Modelos/Replays. */
+#faixaCurioso2341{display:flex;align-items:stretch;gap:8px;margin:6px 12px 0;box-sizing:border-box}
+#faixaCurioso2341 #voltarModelos2209{margin:0!important;flex:none;align-self:center}
+#thorCurioso2310{flex:1;min-width:0;border:2px solid #9b7cff;border-radius:14px;background:#17102b;
+ padding:8px 12px;color:#f6f3ff;text-align:left;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#thorCurioso2310 b.tit{font-size:14px;white-space:nowrap}
+#thorCurioso2310 .perg{font-size:14px;line-height:1.35;margin:0;flex:1 1 260px;min-width:0}
+#thorCurioso2310 .ops{display:flex;flex-wrap:wrap;gap:6px}
+#thorCurioso2310 .ops button{background:#241f3d;color:#f6f3ff;border:2px solid #6d5bb5;border-radius:999px;
+ padding:7px 11px;font-weight:800;font-size:12.5px;cursor:pointer;text-align:left}
 #thorCurioso2310 .ops button:hover{border-color:#ffe14a}
 #thorCurioso2310 .ops button.on{background:#7c3aed;border-color:#ffe14a}
 #thorCurioso2310 .ops button:disabled{opacity:.55;cursor:default}
-#thorCurioso2310 .st{font-size:12px;color:#ffe14a;margin-top:9px;line-height:1.4}
+#thorCurioso2310 .st{font-size:12px;color:#ffe14a;line-height:1.35;flex:1 1 100%}
+#thorCurioso2310 .livre{display:flex;gap:6px;flex:1 1 220px;min-width:0}
+#thorCurioso2310 .livre input{flex:1;min-width:0;background:#100d14;color:#fff;border:1px solid #765b88;
+ border-radius:9px;padding:7px 9px;font-size:13px}
+#thorCurioso2310 .livre button{background:#22c55e;color:#042610;border:0;border-radius:9px;
+ padding:7px 12px;font-weight:900;cursor:pointer}
+body.lab2000 #faixaCurioso2341{margin-right:334px}
+@media(max-width:900px){body.lab2000 #faixaCurioso2341{margin-right:12px}
+ #faixaCurioso2341{flex-wrap:wrap}}
 </style>
-<script id="thor-curioso2310">
+<script id="thor-curioso2341">
 (function(){try{
-if(window.__thorCurioso2310)return;window.__thorCurioso2310=true;
-var NM=['GK','VL','PV'],ultimaAssinatura='',respondida=false;
+if(window.__thorCurioso2341)return;window.__thorCurioso2341=true;
+var NM=['GK','VL','PV'],ultimaAssinatura='',etapa=0,resposta1='',pergunta1='',leituraAtual='',cenaAtual=null;
 function cena(){try{return (typeof s!=='undefined'&&s&&s.a&&s.d&&s.b)?s:
  ((typeof GEN!=='undefined'&&GEN&&GEN.s)?GEN.s:null);}catch(e){return null;}}
 function ordem(){try{return (typeof o!=='undefined'&&o)?o:null;}catch(e){return null;}}
 function acoes(ord){try{return (typeof chainOf==='function')?chainOf(ord):[ord&&ord.k].filter(Boolean);}
  catch(e){return [ord&&ord.k].filter(Boolean);}}
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
-function livre(c){ /* companheiro mais longe do azul mais perto dele */
- var melhor=null,md=-1;
+function livre(c){var melhor=null,md=-1;
  c.a.forEach(function(p,i){if(i===c.own)return;
   var d=Math.min.apply(null,c.d.map(function(q){return dist(p,q);}));
-  if(d>md){md=d;melhor=i;}});
- return melhor;}
+  if(d>md){md=d;melhor=i;}});return melhor;}
 function recebedor(c,ord,a,idx){
  if(Number.isInteger(a.to))return a.to;
  if(idx===0&&Number.isInteger(ord.to))return ord.to;
  var cand=[0,1,2].filter(function(i){return i!==a.i;});
- cand.sort(function(x,y){return dist(c.a[x],a)-dist(c.a[y],a);});
- return cand[0];}
+ cand.sort(function(x,y){return dist(c.a[x],a)-dist(c.a[y],a);});return cand[0];}
 function analisa(){
  var c=cena();if(!c)return null;
  var ord=ordem(),acts=ord?acoes(ord):[];
  var dono=c.own!=null?c.own:[0,1,2].sort(function(x,y){return dist(c.a[x],c.b)-dist(c.a[y],c.b);})[0];
- var leitura='bola com o '+NM[dono];
- var achados=[];
+ var leitura='bola com o '+NM[dono],achados=[];
  acts.forEach(function(a,idx){
   if(a.t==='passe'){
    var rec=recebedor(c,ord,a,idx),de=c.a[a.i];
@@ -8152,16 +8055,16 @@ function analisa(){
      ops:['Pra quebrar a marcação','O azul ia chegar junto','Pra sair do outro lado','Pra chutar de frente depois']});
   }
   if(a.t==='chute'){
-   var gkAzul=c.d[0],lado=a.y<gkAzul.y?'canto de cima':'canto de baixo';
+   var lado=a.y<c.d[0].y?'canto de cima':'canto de baixo';
    leitura+='; '+NM[a.i]+' chuta no '+lado;
    achados.push({tipo:'chute',perg:'Por que o '+NM[a.i]+' chutou no '+lado+' em vez de tocar pra alguém?',
     ops:['O GK azul tava mal posicionado','Era a janela que abriu','Chute de longe pega ele de surpresa','Não tinha passe melhor']});
   }
  });
  if(ord&&ord.c){
-  var de2=c.a[ord.c.i],praFrente=ord.c.x>de2.x+30,praTras=ord.c.x<de2.x-30;
-  leitura+='; '+NM[ord.c.i]+' carrega a bola '+(praFrente?'pra frente':praTras?'pra trás':'pro lado');
-  achados.push({tipo:'carregar',perg:'Por que o '+NM[ord.c.i]+' carregou a bola '+(praFrente?'pra frente em vez de passar logo':praTras?'pra trás em vez de atacar':'pro lado')+'?',
+  var de2=c.a[ord.c.i],pf=ord.c.x>de2.x+30,pt=ord.c.x<de2.x-30;
+  leitura+='; '+NM[ord.c.i]+' carrega a bola '+(pf?'pra frente':pt?'pra trás':'pro lado');
+  achados.push({tipo:'carregar',perg:'Por que o '+NM[ord.c.i]+' carregou a bola '+(pf?'pra frente em vez de passar logo':pt?'pra trás em vez de atacar':'pro lado')+'?',
    ops:['Pra arrastar o marcador junto','Pra esperar o companheiro abrir','Pra abrir ângulo de chute','Pra fugir da pressão']});
  }
  if(ord)(ord.mv||[]).forEach(function(m,i){
@@ -8171,7 +8074,7 @@ function analisa(){
  });
  if(!achados.length){
   var lv=livre(c);
-  achados.push({tipo:'cena',perg:'Nessa cena a bola tá com o '+NM[dono]+' e o '+NM[lv]+' é quem tá mais livre do azul. Tu sai por ele ou força outro caminho?',
+  achados.push({tipo:'cena',perg:'A bola tá com o '+NM[dono]+' e o '+NM[lv]+' é quem tá mais livre do azul. Tu sai por ele ou força outro caminho?',
    ops:['Saio pelo '+NM[lv]+' livre','Forço pelo meio mesmo marcado','Volto pro GK e recomeço','Carrego até o azul sair']});
  }
  var assinatura=leitura+'|'+acts.map(function(a){return a.i+a.t+Math.round(a.x)+','+Math.round(a.y);}).join(';')
@@ -8179,22 +8082,47 @@ function analisa(){
   +'|'+(ord?(ord.mv||[]).map(function(m){return m?Math.round(m.x)+','+Math.round(m.y):'-';}).join(';'):'');
  return {leitura:leitura,achado:achados[achados.length-1],assinatura:assinatura,cena:c};
 }
+/* 2a pergunta nasce da resposta da 1a, em portugues simples */
+function segundaPergunta(resp){
+ var r=(resp||'').toLowerCase();
+ if(/press|fugir|seguro|perder/.test(r))return{perg:'Entendi: tu fugiu da pressão. E se o azul apertar de novo na próxima, tu repete ou arrisca sair jogando?',
+  ops:['Repito, segurança primeiro','Arrisco sair jogando','Depende de quem tá livre','Aí eu chuto pra longe']};
+ if(/livre|único|unico/.test(r))return{perg:'Ele tava livre, saquei. Tu olhou ele livre antes de passar ou foi no reflexo?',
+  ops:['Olhei antes, foi pensado','Foi no reflexo','Eu já sabia que ele ia abrir','Só vi depois que passei']};
+ if(/parede|terceiro|ângulo|angulo|espaço|espaco/.test(r))return{perg:'Parede como terceiro homem, boa. Tu usa a parede sempre ou só quando o meio tá fechado?',
+  ops:['Sempre que dá','Só com o meio fechado','Quando o marcador cola em mim','Pra preparar o chute']};
+ if(/marcador|marcação|marcacao|puxar|arrastar|atrair/.test(r))return{perg:'Tu quis mexer com o marcador. Ele mordeu a isca ou ficou na dele?',
+  ops:['Mordeu, saiu da posição','Ficou na dele','Saiu mas voltou rápido','Nem percebeu']};
+ if(/chute|janela|surpresa|gk azul/.test(r))return{perg:'Tu viu a janela pro chute. Se o GK azul tivesse bem posicionado, tu tocava pra quem?',
+  ops:['Tocava pro companheiro livre','Voltava a jogada','Chutava mesmo assim','Carregava mais um pouco']};
+ if(/tempo|respirar|esperar|abrir/.test(r))return{perg:'Tu ganhou tempo. Esperando o quê exatamente: companheiro abrir ou azul sair?',
+  ops:['Companheiro abrir','Azul sair da frente','Os dois','Só respirar mesmo']};
+ if(/acelerar|frente|atacar/.test(r))return{perg:'Tu acelerou pra frente. Não teve medo de perder a bola no meio?',
+  ops:['Tive, mas valia o risco','Não, tinha cobertura atrás','O azul tava longe','Era a única saída']};
+ return{perg:'Saquei tua resposta. Isso aí é regra tua sempre ou foi só nessa jogada?',
+  ops:['É regra minha sempre','Só nessa jogada','Depende do azul','Depende de quem tá com a bola']};
+}
 function caixa(){
  var el=document.getElementById('thorCurioso2310');
  if(el)return el;
- var lado=document.getElementById('thorLateral2000');
- if(!lado)return null;
+ var voltar=document.getElementById('voltarModelos2209');
+ var faixa=document.getElementById('faixaCurioso2341');
+ if(!faixa){faixa=document.createElement('div');faixa.id='faixaCurioso2341';
+  if(voltar&&voltar.parentElement){voltar.parentElement.insertBefore(faixa,voltar);faixa.appendChild(voltar);}
+  else document.body.prepend(faixa);}
  el=document.createElement('section');el.id='thorCurioso2310';
  el.setAttribute('aria-label','THOR curioso');
- lado.appendChild(el);return el;
+ faixa.appendChild(el);return el;
 }
-async function guarda(texto,leitura,c){
- var jogada={clientId:'curioso-'+Date.now(),
-  titulo:'THOR curioso · resposta do jojos',origem:'desafio',modo:'facil',
-  resultado:'fim',versaoThor:'lab-curioso2310',dificuldadeAzul:'normal',passos:[]};
+async function guardaMente(texto){
+ var c=cenaAtual||cena();if(!c)throw new Error('sem cena');
+ var jogada={clientId:'mente-curioso-'+Date.now(),
+  titulo:'THOR curioso · mente dele',origem:'desafio',modo:'facil',
+  resultado:'fim',versaoThor:'lab-curioso2341',dificuldadeAzul:'normal',passos:[]};
  var pt=function(q){return [q.x,q.y];};
  var frame={a:c.a.map(pt),d:c.d.map(pt),b:pt(c.b),own:c.own};
- var tudo='THOR curioso leu: '+leitura+'. Resposta do jojos: '+texto;
+ var tudo='Pra mente do THOR (reflexão, não é replay salvo). Ele leu: '+leituraAtual+
+  '. Dúvida 1: '+pergunta1+' Resposta do jojos: '+resposta1+'. '+texto;
  for(var i=0;i<tudo.length&&jogada.passos.length<12;i+=240)
   jogada.passos.push({passo:jogada.passos.length+1,frames:[frame],fim:null,resumo:tudo.slice(i,i+240)});
  var r=await fetch('/api/thor-review/jogadas-salvas',{method:'POST',
@@ -8204,49 +8132,217 @@ async function guarda(texto,leitura,c){
  var rec=await r.json().catch(function(){return{};});
  if(!rec.receipt||!rec.receipt.confirmed)throw new Error('sem recibo do servidor');
 }
-function gera(forca){
+function desenha(perg,ops,aoResponder,rotulo){
  var el=caixa();if(!el)return;
+ el.innerHTML='<b class="tit">🤔 THOR curioso</b><p class="perg"><b>'+perg+'</b></p>'
+  +'<div class="ops"></div><div class="livre"><input placeholder="Ou escreve tua resposta…">'
+  +'<button type="button">Enviar</button></div><div class="st">'+rotulo+'</div>';
+ var opsEl=el.querySelector('.ops'),st=el.querySelector('.st'),input=el.querySelector('input');
+ var feito=false;
+ function responde(txt,btn){
+  if(feito)return;feito=true;
+  opsEl.querySelectorAll('button').forEach(function(x){x.disabled=true;});
+  if(btn)btn.classList.add('on');
+  aoResponder(txt,st,function(){feito=false;
+   opsEl.querySelectorAll('button').forEach(function(x){x.disabled=false;});});
+ }
+ ops.forEach(function(txt){
+  var b=document.createElement('button');b.type='button';b.textContent=txt;
+  b.onclick=function(){responde(txt,b);};opsEl.appendChild(b);});
+ el.querySelector('.livre button').onclick=function(){
+  var t=input.value.trim();if(t)responde(t,null);};
+ input.addEventListener('keydown',function(e){
+  if(e.key==='Enter'){e.preventDefault();var t=input.value.trim();if(t)responde(t,null);}});
+}
+function gera(forca){
  var an=analisa();if(!an)return;
  if(!forca&&an.assinatura===ultimaAssinatura)return;
- ultimaAssinatura=an.assinatura;respondida=false;
- el.innerHTML='<b class="tit">🤔 THOR curioso</b>'
-  +'<p class="perg">Li tua jogada: '+an.leitura+'.<br><b>'+an.achado.perg+'</b></p>'
-  +'<div class="ops"></div><div class="st">Responde num botão: guarda a cena de verdade em Modelos. Ele ainda não aprende na hora — entra na reflexão depois.</div>';
- var ops=el.querySelector('.ops'),st=el.querySelector('.st');
- an.achado.ops.forEach(function(txt){
-  var b=document.createElement('button');b.type='button';b.textContent=txt;
-  b.onclick=async function(){
-   if(respondida)return;respondida=true;
-   ops.querySelectorAll('button').forEach(function(x){x.disabled=true;});
-   b.classList.add('on');st.textContent='Guardando a cena…';
-   try{await guarda(an.achado.perg+' → '+txt,an.leitura,an.cena);
-    st.textContent='✓ Guardado em Modelos > Meus replays salvos, com a cena real. Ainda não foi pro THOR — ele lê na reflexão, não aprendeu na hora.';}
-   catch(e){respondida=false;
-    ops.querySelectorAll('button').forEach(function(x){x.disabled=false;});
-    st.textContent='Não guardou ('+e.message+'). Clica de novo — nada se perdeu.';}
-  };
-  ops.appendChild(b);
- });
+ ultimaAssinatura=an.assinatura;etapa=1;resposta1='';
+ pergunta1=an.achado.perg;leituraAtual=an.leitura;cenaAtual=an.cena;
+ desenha('Li tua jogada: '+an.leitura+'. '+an.achado.perg,an.achado.ops,
+  function(resp,st,volta){
+   resposta1=resp;etapa=2;
+   var seg=segundaPergunta(resp);
+   desenha('Tu disse: “'+resp+'”. '+seg.perg,seg.ops,
+    async function(resp2,st2,volta2){
+     st2.textContent='Mandando pra mente dele…';
+     try{await guardaMente('Dúvida 2: '+seg.perg+' Resposta final do jojos: '+resp2);
+      etapa=0;
+      st2.textContent='✓ Foi pra mente dele. Ele lê na reflexão das 04:00 e te responde no inbox — não guardou em Modelos nem em replay.';
+     }catch(e){st2.textContent='Não foi pra mente dele ('+e.message+'). Clica de novo — nada se perdeu.';volta2();}
+    },'Última: responde e finaliza — vai direto pra mente dele.');
+  },'Responde a dúvida dele: ele gera outra pergunta da tua resposta.');
+}
+/* tema escolhido: ele explica a dificuldade em portugues simples */
+var DIFICULDADE={
+ marcacao:'Minha dificuldade na marcação: o azul cola em quem tá com a bola e eu travo sem saber se forço o passe ou espero ele sair.',
+ passe:'Minha dificuldade no passe: eu não sei direito quando passar logo e quando segurar a bola mais um pouco.',
+ chute:'Minha dificuldade no chute: eu chuto quando a janela abre, mas às vezes era melhor tocar pra alguém livre.',
+ parede:'Minha dificuldade na parede: eu uso a parede pra fugir da marcação, mas nem sempre a bola volta num ângulo bom.',
+ 'saida-gk':'Minha dificuldade na saída do GK: com a bola no goleiro e o azul apertando, eu não sei se saio jogando ou jogo pra longe.'};
+function explicaTema(tema){
+ var c=cena(),extra='';
+ if(c){var dono=c.own!=null?c.own:0,lv=livre(c);
+  var perto=Math.min.apply(null,c.d.map(function(q){return dist(c.a[dono],q);}));
+  extra=' Nessa cena a bola tá com o '+NM[dono]+', o azul tá '+(perto<130?'colado nele':perto<260?'perto':'longe')+
+   ' e quem tá mais livre é o '+NM[lv]+'.';}
+ etapa=1;resposta1='';
+ pergunta1='Tema escolhido: '+(DIFICULDADE[tema]||'jogada livre');
+ leituraAtual='tema '+(tema||'livre');cenaAtual=c;
+ desenha((DIFICULDADE[tema]||'Montei uma jogada da minha memória pra tu avaliar.')+extra+
+  ' Tu acha que eu resolvi bem essa dificuldade?',
+  ['Resolveu bem','Resolveu mais ou menos','Não resolveu','Tu nem tentou resolver'],
+  function(resp,st,volta){
+   resposta1=resp;etapa=2;
+   var seg=segundaPergunta(resp);
+   desenha('Tu disse: “'+resp+'”. '+seg.perg,seg.ops,
+    async function(resp2,st2,volta2){
+     st2.textContent='Mandando pra mente dele…';
+     try{await guardaMente('Dúvida 2: '+seg.perg+' Resposta final do jojos: '+resp2);
+      etapa=0;st2.textContent='✓ Foi pra mente dele. Ele lê na reflexão das 04:00 — não guardou em Modelos nem em replay.';
+     }catch(e){st2.textContent='Não foi pra mente dele ('+e.message+'). Clica de novo.';volta2();}
+    },'Última: responde e finaliza — vai direto pra mente dele.');
+  },'Ele explicou a dificuldade dele. Responde: ele gera outra pergunta da tua resposta.');
 }
 var timer=null;
-function agenda(forca){clearTimeout(timer);timer=setTimeout(function(){gera(forca);},forca?350:650);}
-/* criar / desenhar / responder: pergunta nasce da jogada nova */
-document.addEventListener('click',function(e){
+function agenda(forca){clearTimeout(timer);timer=setTimeout(function(){gera(forca);},forca?450:650);}
+/* THOR, responde: abre o curioso aqui, sem popout com coordenada */
+window.addEventListener('click',function(e){
  var b=e.target.closest&&e.target.closest('button');if(!b)return;
- if(b.id==='pedeCriar1940'||b.hasAttribute('data-pede')||b.id==='treinoPerguntar1835'
-  ||/desenha o que tu faria/i.test(b.textContent||''))agenda(true);
+ if(b.id==='treinoPerguntar1835'||/THOR, responde/.test(b.textContent||'')){
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  document.getElementById('thorPop2123')?.remove();
+  gera(true);
+  caixa()?.scrollIntoView({behavior:'smooth',block:'nearest'});
+  return;}
+ if(b.hasAttribute&&b.hasAttribute('data-pede')){
+  var tema=b.getAttribute('data-pede');
+  setTimeout(function(){explicaTema(tema);},600);return;}
+ if(b.id==='pedeCriar1940'){setTimeout(function(){gera(true);},700);return;}
+ if(/desenha o que tu faria/i.test(b.textContent||''))agenda(true);
 },true);
-/* apos jogada do usuario no campo/comandos */
 document.addEventListener('pointerup',function(e){
- if(e.target&&e.target.id==='c')agenda(false);
+ if(e.target&&e.target.id==='c'&&etapa===0)agenda(false);
 },true);
 var obs=new MutationObserver(function(){
- if(document.getElementById('thorLateral2000')){obs.disconnect();agenda(true);}
+ if(document.getElementById('voltarModelos2209')){obs.disconnect();agenda(true);}
 });
 obs.observe(document.body,{childList:true});
 agenda(true);
 }catch(e){}})();
 </script>
 
-<!-- latest v33 2027-01-01 -->
-<script>window.THOR_LATEST_VERSAO=33;document.title='THOR latest v33 · JOJO Haxball';</script>
+<style id="fix2330-jogada-latest-css">
+/* fix2330 (jojos 01/01 23:30): JOGADA aparece SO no latest, no lugar do
+   COMO JOGAR (ele sabe jogar), coluna esquerda embaixo de Mudar hotkeys.
+   Este bloco mora na camada-thor: o Desafio publico (base/v13) nao tem
+   nada disso e volta ao modelo antigo. Mais de 5 movimentos: a lista
+   (#jjf) rola dentro do proprio painel, a tela nao rola. */
+@media(min-width:901px){
+ html body #aud41-jogadores#aud41-jogadores{display:flex!important;flex-direction:column!important;
+  align-self:stretch!important;height:auto!important;min-height:0!important;overflow:hidden!important}
+ html body #aud41-jogadores#aud41-jogadores>h3{order:1!important}
+ html body #aud41-jogadores#aud41-jogadores>#pick{order:2!important}
+ html body #aud41-jogadores#aud41-jogadores>#jsBarBtn{order:3!important}
+ html body #aud41-jogadores#aud41-jogadores>#aud53-hotkeys{order:4!important}
+ html body #aud41-jogadores#aud41-jogadores>#aud47-faixa{order:5!important}
+ html body #aud41-jogadores#aud41-jogadores>#jjf{order:6!important}
+ html body #aud41-jogadores#aud41-jogadores>#howToPlayButton{display:none!important}
+ html body #aud41-jogadores#aud41-jogadores>#ord{order:8!important}
+ html body #aud41-jogadores#aud41-jogadores>#jjz{order:9!important}
+ html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa{display:flex!important;
+  flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;
+  gap:3px!important;width:100%!important;min-width:0!important;margin:6px 0 0!important;
+  padding:6px!important;border:2px solid #6b4a8f!important;border-radius:12px!important;
+  background:#241b33!important;box-sizing:border-box!important;flex:none!important}
+ html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa::before{content:'JOGADA';
+  color:#ffe14a;font:900 13px sans-serif;text-align:center;letter-spacing:.04em}
+ html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa .lim{display:none!important}
+ html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa .chip{display:block!important;
+  flex:none!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;
+  text-align:center!important;white-space:normal!important;overflow:visible!important;
+  text-overflow:clip!important;font-size:11px!important;font-weight:800!important;line-height:1.1!important;
+  padding:2px 3px!important;min-height:0!important;height:auto!important;border-radius:8px!important;cursor:pointer!important}
+ /* movimentos (editar/duplicar/apagar): ocupa o resto da coluna, no
+    lugar do COMO JOGAR, e rola aqui dentro quando passa de 5 */
+ html body #aud41-jogadores#aud41-jogadores #jjf#jjf{display:flex!important;flex-direction:column!important;
+  align-items:stretch!important;justify-content:flex-start!important;gap:4px!important;
+  width:100%!important;flex:1 1 auto!important;min-height:0!important;max-height:none!important;
+  overflow-y:auto!important;margin:4px 0 0!important;
+  padding:5px!important;box-sizing:border-box!important}
+ html body #aud41-jogadores#aud41-jogadores #jjf#jjf::before{content:none!important}
+ html body #aud41-jogadores#aud41-jogadores #jjf#jjf:has(>.v){display:none!important}
+ html body #aud41-jogadores#aud41-jogadores #jjf#jjf .i{flex:none!important;width:100%!important;
+  box-sizing:border-box!important;justify-content:space-between!important;
+  padding:2px 4px!important;font-size:11px!important}
+ html body #aud41-jogadores#aud41-jogadores #jjf#jjf .i span{white-space:normal!important;line-height:1.15!important;flex:1!important;min-width:0!important}
+ html body #aud41-jogadores#aud41-jogadores #jjf#jjf button{padding:1px 3px!important;font-size:11px!important}
+}
+@media(min-width:901px) and (max-height:860px){
+ html body #aud41-jogadores#aud41-jogadores{padding:5px!important;gap:2px!important}
+ html body #aud41-jogadores#aud41-jogadores h3{margin:0 0 3px!important;font-size:11px!important}
+ html body #aud41-jogadores#aud41-jogadores #pick{gap:3px!important}
+ html body #aud41-jogadores#aud41-jogadores #pick button{min-height:24px!important;height:auto!important;
+  padding:2px!important;font-size:12px!important;margin:0!important}
+ html body #aud41-jogadores#aud41-jogadores #jsBarBtn,
+ html body #aud41-jogadores#aud41-jogadores #aud53-hotkeys{min-height:24px!important;height:auto!important;
+  padding:2px 4px!important;font-size:11px!important;margin-top:2px!important}
+ html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa{margin-top:3px!important;padding:3px!important;gap:1px!important}
+ html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa::before{font-size:11px!important}
+ html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa .chip{font-size:9.5px!important;padding:0 2px!important;line-height:1.05!important}
+ html body #aud41-jogadores#aud41-jogadores #jjf#jjf{padding:3px!important;margin-top:3px!important}
+}
+</style>
+<script id="fix2330-jogada-latest-js">
+// fix2330: so no latest (camada) — faixa JOGADA + movimentos pra coluna
+// esquerda, no lugar do COMO JOGAR. Desafio publico nao recebe isto.
+(()=>{
+ const $=id=>document.getElementById(id);
+ const moveJogada=()=>{
+  if(innerWidth<=900)return;
+  const rail=$('aud41-jogadores'),hot=$('aud53-hotkeys'),how=$('howToPlayButton'),
+        fx=$('aud47-faixa'),jjf=$('jjf');
+  if(!rail||!how)return;
+  [fx,jjf].forEach(el=>{
+   if(el&&el.parentElement!==rail){
+    if(how.parentElement===rail)rail.insertBefore(el,how);
+    else rail.append(el);}});
+  if(hot&&hot.parentElement===rail&&fx&&fx.parentElement===rail&&
+     !(hot.compareDocumentPosition(fx)&Node.DOCUMENT_POSITION_FOLLOWING))
+   rail.insertBefore(fx,how);
+ };
+ try{moveJogada()}catch(_){} setInterval(()=>{try{moveJogada()}catch(_){}},250);
+})();
+</script>
+
+<style id="fix2341-jogada-print-css">
+/* fix2341: JOGADA igual print do jojos — painel unico na esquerda no
+   lugar do COMO JOGAR (fora em qualquer largura, so latest), item
+   "1 · passe GK → PV" com lapis/duplicar/lixeira, sem chip vazio 1-5.
+   Passe/finalizacao ficam miudinhos no pe do painel. */
+html body #howToPlayButton{display:none!important}
+html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa{display:none!important}
+html body #aud41-jogadores#aud41-jogadores{display:flex!important;flex-direction:column!important}
+html body #aud41-jogadores#aud41-jogadores #jjf#jjf{order:6!important;display:flex!important;
+ flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;
+ gap:5px!important;width:100%!important;flex:1 1 auto!important;min-height:150px!important;
+ max-height:none!important;overflow-y:auto!important;margin:6px 0 0!important;padding:7px!important;
+ box-sizing:border-box!important;border:2px solid #6b4a8f!important;border-radius:12px!important;
+ background:#1b1230!important}
+html body #aud41-jogadores#aud41-jogadores #jjf#jjf::before{content:'JOGADA';color:#ffe14a;
+ font:900 14px sans-serif;text-align:center;letter-spacing:.05em;flex:none}
+html body #aud41-jogadores#aud41-jogadores #jjf#jjf .i{flex:none!important;width:100%!important;
+ box-sizing:border-box!important;display:flex!important;align-items:center!important;gap:4px!important;
+ justify-content:space-between!important;padding:5px 6px!important;font-size:12.5px!important;
+ font-weight:800!important;border:2px solid #ffe14a!important;border-radius:10px!important;
+ background:#241b33!important;color:#fff!important}
+html body #aud41-jogadores#aud41-jogadores #jjf#jjf .i span{white-space:normal!important;
+ line-height:1.2!important;flex:1!important;min-width:0!important;text-align:left!important}
+html body #aud41-jogadores#aud41-jogadores #jjf#jjf .i button{flex:none!important;
+ padding:4px 6px!important;font-size:13px!important;border-radius:8px!important;cursor:pointer!important}
+html body #aud41-jogadores#aud41-jogadores #jjf#jjf .v{color:#cdb8dd!important;font-size:12px!important;
+ text-align:center!important;padding:8px 4px!important}
+</style>
+
+<!-- latest v34 2027-01-01 -->
+<script>window.THOR_LATEST_VERSAO=34;document.title='THOR latest v34 · JOJO Haxball';</script>
