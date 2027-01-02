@@ -1,3 +1,4 @@
+import { filtrarRespostaApi } from '../../thor-human-review/server/mente-free.mjs';
 // API privada da avaliação humana do THOR.
 // Persistência: Netlify Blobs (armazenamento privado, fora do site público
 // e fora do Git). Registros são append-only; única exceção: adm apagar o
@@ -40,5 +41,20 @@ const handler = createHandler({
   }
 });
 
-export default handler;
+
+// THOR sem preset: filtra preset/coordenada/ID de toda resposta da API.
+const handlerCru = handler;
+async function handlerFree(req, ctx) {
+  const res = await handlerCru(req, ctx);
+  try {
+    const tipo = res.headers.get('content-type') || '';
+    if (!tipo.includes('application/json')) return res;
+    const dados = await res.clone().json();
+    const caminho = new URL(req.url).pathname;
+    return new Response(JSON.stringify(filtrarRespostaApi(caminho, dados)),
+      { status: res.status, headers: res.headers });
+  } catch { return res; }
+}
+export default handlerFree;
+
 export const config = { path: '/api/thor-review/*' };
