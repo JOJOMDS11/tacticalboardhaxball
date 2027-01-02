@@ -2135,7 +2135,52 @@ ancora();
 })();
 </script>
 
-<style id="fix0025-fone">#thorInboxDialog,#thorInboxModal,.thor-inbox,[id*=inbox i]{max-width:min(380px,94vw)!important;box-sizing:border-box!important;overflow-x:hidden!important}@media(max-width:600px){#thorInboxDialog,#thorInboxModal,.thor-inbox{left:3vw!important;right:3vw!important;width:94vw!important}}</style></body></html>
+<style id="fix0025-fone">#thorInboxDialog,#thorInboxModal,.thor-inbox,[id*=inbox i]{max-width:min(380px,94vw)!important;box-sizing:border-box!important;overflow-x:hidden!important}@media(max-width:600px){#thorInboxDialog,#thorInboxModal,.thor-inbox{left:3vw!important;right:3vw!important;width:94vw!important}}</style>
+<!-- thor-inbox-veredito-1210 -->
+<script>
+(function(){
+ if(window.__thorVeredito1210) return; window.__thorVeredito1210=true;
+ function texto(el){return (el&&el.innerText||'').trim()}
+ function caixaResposta(){
+   var els=[].slice.call(document.querySelectorAll('div,section,article'));
+   var cand=els.filter(function(e){var t=texto(e);return t.indexOf('THOR responde')>=0 && t.length>120 && t.length<6000;});
+   cand.sort(function(a,b){return texto(a).length-texto(b).length});
+   return cand[0]||null;
+ }
+ function montar(){
+   var box=caixaResposta(); if(!box||box.querySelector('.thor-veredito-1210')) return;
+   var wrap=document.createElement('div'); wrap.className='thor-veredito-1210';
+   wrap.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px 0 4px';
+   var status=document.createElement('div'); status.style.cssText='width:100%;text-align:center;font-size:13px;opacity:.9';
+   [['Concordo','concordo'],['Discordo','discordo'],['Parcialmente','parcialmente']].forEach(function(par){
+     var b=document.createElement('button'); b.type='button'; b.textContent=par[0];
+     b.style.cssText='padding:10px 16px;border-radius:999px;border:1px solid #8b5cf6;background:#241b3a;color:#fff;font-weight:700;cursor:pointer';
+     b.onclick=function(){enviar(par[1],box,wrap,status)};
+     wrap.appendChild(b);
+   });
+   wrap.appendChild(status); box.appendChild(wrap);
+ }
+ async function enviar(veredito,box,wrap,status){
+   var botoes=wrap.querySelectorAll('button'); botoes.forEach(function(b){b.disabled=true});
+   status.textContent='Guardando na mente dele...';
+   var uid='inbox-'+veredito+'-'+Date.now();
+   var texto=('[veredito inbox '+uid+'] jojos no botão: '+veredito+'\nTHOR respondeu: '+texto(box).slice(0,900)).slice(0,2000);
+   try{
+     var r=await fetch('/api/thor-review/lab-desenho-avaliacao',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({desafioId:'inbox-veredito',notas:{decisao:null},pensamentos:[{texto:texto.slice(0,400),veredito:veredito}],textoLivre:texto,plano:''})});
+     if(!r.ok) throw new Error('HTTP '+r.status);
+     var j=await r.json().catch(function(){return{}});
+     if(!j.receipt||!j.receipt.confirmed) throw new Error('sem recibo do servidor');
+     status.textContent='Guardado na mente dele com recibo. Ele lê na absorção de madrugada.';
+   }catch(e){
+     botoes.forEach(function(b){b.disabled=false});
+     status.textContent='Não guardou ('+e.message+'). Tenta de novo.';
+   }
+ }
+ new MutationObserver(montar).observe(document.documentElement,{childList:true,subtree:true});
+ setInterval(montar,1000); montar();
+})();
+</script>
+</body></html>
 
 <script>
 // aud37 TUDO: tirar 04:00/04:20 da tela SEMPRE (jojos 30/12) — texto
