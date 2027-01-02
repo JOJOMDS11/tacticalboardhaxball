@@ -80,7 +80,7 @@ async function fetchRetry(url,opts={},ms=30000,tent=3){
   throw erro;
 }
 
-async function lerVersoes(base){
+async function lerVersoesUmaVez(base){
   const r=await fetchRetry(base+'/hbr2-desafio/versions.json',{cache:'no-store'},30000,3);
   if(!r.ok)throw new Error('versions.json HTTP '+r.status);
   const j=await r.json();
@@ -91,7 +91,7 @@ export async function proximaVersao(base=baseSite()){
   const j=await lerVersoes(base);
   return Math.max(31,Number(j.latest?.version)||0,...(j.items||[]).map(i=>Number(i.version)||0))+1;
 }
-export async function publicar({html,versao,data=hojeSP(),modelId='gerar-latest',summary={},report='',items=[]},base=baseSite()){
+async function publicarUmaVez({html,versao,data=hojeSP(),modelId='gerar-latest',summary={},report='',items=[]},base=baseSite()){
   const e=ambiente();
   const senhas=[...new Set(['THOR_REVIEW_PASSWORD_1','THOR_OWNER_PASSWORD','THOR_ADMIN_PASSWORD','THOR_REVIEW_OWNER_PASSWORD'].flatMap(k=>e[k]||[]))];
   if(!senhas.length)throw new Error('senha de adm nao achada no ambiente da VPS');
@@ -124,6 +124,51 @@ export async function publicar({html,versao,data=hojeSP(),modelId='gerar-latest'
   if(Number(j.latest?.version)!==versao||!txt.includes(`THOR_LATEST_VERSAO=${versao};`))
     throw new Error(`publicou, mas o site ainda mostra v${j.latest?.version} (latest.html HTTP ${pag.status})`);
   return {published:true,via:'site-blobs',version:versao,bytes:Buffer.byteLength(html)};
+}
+
+
+// fix0011-503-retry: HTTP 503 "Servidor renovando o acesso" nao e erro
+// fatal: e o token renovando no servidor (ex.: desafio diario postando
+// as 00:00). Espera e tenta de novo com login novo; antes de repetir
+// confere o versions.json pra nao duplicar a versao se ja publicou.
+const espera503=ms=>new Promise(r=>setTimeout(r,ms));
+const erro503=e=>/503|502|504|renovando|timeout|aborted|fetch failed/i.test(String(e?.message||e));
+
+async function lerVersoes(base){
+  let ultimo;
+  for(let i=0;i<6;i++){
+    try{return await lerVersoesUmaVez(base)}
+    catch(e){
+      ultimo=e;
+      if(!erro503(e))throw e;
+      console.log(`versions.json falhou (${e.message}); tentativa ${i+2}/6 em 15s`);
+      await espera503(15000);
+    }
+  }
+  throw ultimo;
+}
+
+export async function publicar(args,base=baseSite()){
+  const esperas=(process.env.THOR_503_ESPERAS_MS||'10000,20000,30000,45000,60000,60000,60000,60000')
+    .split(',').map(Number).filter(n=>n>=0);
+  let ultimo;
+  for(let i=0;i<=esperas.length;i++){
+    try{return await publicarUmaVez(args,base)}
+    catch(e){
+      ultimo=e;
+      if(!erro503(e)||i===esperas.length)throw e;
+      try{
+        const j=await lerVersoes(base);
+        if(Number(j.latest?.version)===Number(args.versao)){
+          console.log(`ja estava publicado v${args.versao}; nao repito`);
+          return {published:true,via:'site-blobs',version:args.versao,bytes:Buffer.byteLength(args.html)};
+        }
+      }catch{}
+      console.log(`publicar falhou (${e.message}); servidor renovando, tentativa ${i+2}/${esperas.length+1} em ${Math.round(esperas[i]/1000)}s`);
+      await espera503(esperas[i]);
+    }
+  }
+  throw ultimo;
 }
 
 async function main(){
