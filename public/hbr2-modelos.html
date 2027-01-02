@@ -4854,6 +4854,41 @@ ancora();
  setInterval(montar,1000); montar();
 })();
 </script>
+
+<!-- inbox-sem-cortar1147: telefone inteiro na tela, clicavel -->
+<style>
+#thorInboxModal{position:fixed!important;inset:0!important;left:0!important;right:0!important;width:100vw!important;height:100dvh!important;box-sizing:border-box!important;padding:12px!important;align-items:center!important;justify-content:center!important;overflow:hidden!important}
+#thorInboxModal.aberto{display:flex!important}
+#thorInboxDialog{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;margin:auto!important;width:min(412px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;height:min(844px,calc(100dvh - 24px))!important;max-height:calc(100dvh - 24px)!important;box-sizing:border-box!important;overflow-y:auto!important;overflow-x:hidden!important;pointer-events:auto!important}
+#thorInboxDialog *{box-sizing:border-box!important;max-width:100%!important}
+#thorInboxDialog h2{white-space:normal!important;overflow-wrap:anywhere!important}
+#thorInboxClose{position:relative!important;z-index:5!important;flex:none!important;pointer-events:auto!important;cursor:pointer!important}
+.jCelItem,#thorInboxDialog button,#thorInboxDialog a{pointer-events:auto!important;cursor:pointer!important}
+.jCelItem{width:100%!important;min-width:0!important}
+.jCelMeio{min-width:0!important}
+#j18Fone{pointer-events:none!important}
+#j18Fone #thorInboxModal,#j18Fone #thorInboxBtn{pointer-events:auto!important}
+@media(max-width:640px){#thorInboxModal{padding:8px!important}#thorInboxDialog{width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important;height:calc(100dvh - 16px)!important;max-height:calc(100dvh - 16px)!important;border-radius:28px!important}}
+</style>
+<script>
+(function(){
+  function arruma(){
+    var modal=document.getElementById("thorInboxModal");
+    var dialog=document.getElementById("thorInboxDialog");
+    if(!modal||!dialog)return;
+    modal.style.setProperty("justify-content","center","important");
+    modal.style.setProperty("align-items","center","important");
+    dialog.style.setProperty("transform","none","important");
+    dialog.style.setProperty("margin","auto","important");
+    dialog.style.setProperty("pointer-events","auto","important");
+  }
+  arruma();
+  var vezes=0;
+  var timer=setInterval(function(){arruma();if(++vezes>20)clearInterval(timer);},500);
+  if(window.MutationObserver&&document.body)new MutationObserver(arruma).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class","style"]});
+})();
+</script>
+
 </body>
 </html>
 <style>/*patch1705 modelos*/
