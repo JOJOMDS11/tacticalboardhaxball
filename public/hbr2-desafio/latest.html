@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Play the Haxball Daily Challenge: one daily tactical puzzle, plan 3 moves, score, share your result and come back tomorrow. Günlük haxball meydan okuma ve taktik bulmaca; desafio diário de Haxball e desafío diario."><meta name="keywords" content="haxball replay, haxball challenge, haxball challenger, haxball IA, haxball AI, haxball tactics, haxball tática, replay analyzer, haxball 3v3, futsal haxball"><link rel="canonical" href="https://haxballboard.netlify.app/desafios"><meta property="og:title" content="JOJO Haxball — Desafio de replay 3v3"><meta property="og:description" content="Monte a jogada e faça gol contra a defesa azul. Haxball replay challenge grátis."><meta property="og:type" content="website"><meta property="og:url" content="https://haxballboard.netlify.app/desafios"><script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"JOJO Haxball Desafio","url":"https://haxballboard.netlify.app/desafios","genre":"Sports","gamePlatform":"Web browser","description":"Haxball replay challenge 3v3 contra a defesa azul do THOR"}</script><meta property="og:site_name" content="JOJO Haxball"><meta property="og:locale" content="pt_BR"><meta property="og:image" content="https://haxballboard.netlify.app/favicon.svg"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Haxball Replay Challenge · JOJO Haxball"><meta name="twitter:description" content="Desafio de replay 3v3 contra a IA azul do THOR."><meta name="robots" content="index,follow,max-image-preview:large"><title>THOR latest v36 · JOJO Haxball</title>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Play the Haxball Daily Challenge: one daily tactical puzzle, plan 3 moves, score, share your result and come back tomorrow. Günlük haxball meydan okuma ve taktik bulmaca; desafio diário de Haxball e desafío diario."><meta name="keywords" content="haxball replay, haxball challenge, haxball challenger, haxball IA, haxball AI, haxball tactics, haxball tática, replay analyzer, haxball 3v3, futsal haxball"><link rel="canonical" href="https://haxballboard.netlify.app/desafios"><meta property="og:title" content="JOJO Haxball — Desafio de replay 3v3"><meta property="og:description" content="Monte a jogada e faça gol contra a defesa azul. Haxball replay challenge grátis."><meta property="og:type" content="website"><meta property="og:url" content="https://haxballboard.netlify.app/desafios"><script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"JOJO Haxball Desafio","url":"https://haxballboard.netlify.app/desafios","genre":"Sports","gamePlatform":"Web browser","description":"Haxball replay challenge 3v3 contra a defesa azul do THOR"}</script><meta property="og:site_name" content="JOJO Haxball"><meta property="og:locale" content="pt_BR"><meta property="og:image" content="https://haxballboard.netlify.app/favicon.svg"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Haxball Replay Challenge · JOJO Haxball"><meta name="twitter:description" content="Desafio de replay 3v3 contra a IA azul do THOR."><meta name="robots" content="index,follow,max-image-preview:large"><title>THOR latest v37 · JOJO Haxball</title>
 <script>/* aud36 cedo: fora do site, API nao chama (sem CORS/404 no preview) */
 (()=>{const noSite=/haxballboard\.netlify\.app$/.test(location.hostname)||location.hostname==='localhost';
  if(noSite||window.__aud36fetch)return;window.__aud36fetch=1;
@@ -8439,6 +8439,265 @@ html body #aud41-jogadores#aud41-jogadores #jjf#jjf .v{color:#cdb8dd!important;f
 }catch(e){}})();
 </script>
 <!-- fix0025-jogada-sem-piscar: jjf so na faixa, sem briga de timer -->
+<!-- fix0031-thor-livre (jojos 02/01/2027 00:31): THOR livre de verdade.
+     A duvida NAO nasce mais de pool na pagina: a camada manda cena +
+     jogada + historico pra /.netlify/functions/thor-livre, o servidor
+     le, escolhe a duvida dele, escreve pergunta e botoes, e responde a
+     pergunta do jojos. Salvar continua na rota autenticada existente
+     (jogadas-salvas, frame real + recibo) = mente dele, absorcao 04:00.
+     Honesto: geracao local no servidor, sem API paga, nao e modelo de
+     linguagem ao vivo. Junto: trava azul nascendo dentro do dono. -->
+<style id="fix0031-thor-livre-css">
+#thorLivre0031{border:2px solid #9b7cff;border-radius:14px;background:#17102b;padding:12px;color:#f6f3ff;text-align:left;box-sizing:border-box;max-width:100%}
+#thorLivre0031 b.tit{display:block;font-size:15px;margin-bottom:6px}
+#thorLivre0031 .perg{font-size:15px;line-height:1.45;margin:0 0 10px;overflow-wrap:anywhere}
+#thorLivre0031 .ops{display:flex;flex-wrap:wrap;gap:7px}
+#thorLivre0031 .ops button{background:#241f3d;color:#f6f3ff;border:2px solid #6d5bb5;border-radius:999px;padding:9px 13px;font-weight:800;font-size:13px;cursor:pointer;text-align:left}
+#thorLivre0031 .ops button:hover{border-color:#ffe14a}
+#thorLivre0031 .ops button.on{background:#7c3aed;border-color:#ffe14a}
+#thorLivre0031 .ops button:disabled{opacity:.55;cursor:default}
+#thorLivre0031 .linha{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}
+#thorLivre0031 input{flex:1 1 220px;min-width:0;background:#0f0b21;color:#f6f3ff;border:2px solid #6d5bb5;border-radius:10px;padding:9px 11px;font-size:14px}
+#thorLivre0031 .linha button{background:#22c55e;color:#06240f;border:0;border-radius:10px;padding:9px 16px;font-weight:900;cursor:pointer}
+#thorLivre0031 .linha button.outra{background:transparent;color:#ffe14a;border:2px dashed #ffe14a}
+#thorLivre0031 .st{font-size:12px;color:#ffe14a;margin-top:9px;line-height:1.4}
+</style>
+<script id="fix0031-thor-livre">
+(function(){try{
+if(window.__thorLivre0031)return;window.__thorLivre0031=true;
+var NM=['GK','VL','PV'];
 
-<!-- latest v36 2027-01-02 -->
-<script>window.THOR_LATEST_VERSAO=36;document.title='THOR latest v36 · JOJO Haxball';</script>
+/* ---- trava: azul nao nasce dentro do dono da bola (so latest) ---- */
+function cenaValida(c){
+  if(!c||!c.a||!c.d||!c.b)return true; /* sem cena legivel, nao barra */
+  var pts=c.a.concat(c.d);
+  for(var i=0;i<pts.length;i++)for(var j=i+1;j<pts.length;j++){
+    if(Math.hypot(pts[i].x-pts[j].x,pts[i].y-pts[j].y)<40)return false;
+  }
+  var dono=(c.own!=null)?c.own:0,md=1e9;
+  if(c.own==null)c.a.forEach(function(p,i){var d=Math.hypot(p.x-c.b.x,p.y-c.b.y);if(d<md){md=d;dono=i;}});
+  for(var k=0;k<c.d.length;k++){
+    if(Math.hypot(c.a[dono].x-c.d[k].x,c.a[dono].y-c.d[k].y)<55)return false;
+  }
+  return true;
+}
+window.__thorCenaValida0031=cenaValida;
+if(typeof window.scene==='function'&&!window.scene.__fix0031){
+  var sceneOrig=window.scene;
+  var sceneNova=function(){
+    var c=null;
+    for(var t=0;t<40;t++){c=sceneOrig.apply(this,arguments);if(cenaValida(c))return c;}
+    return c; /* 40 tentativas: devolve a ultima, nunca trava a pagina */
+  };
+  sceneNova.__fix0031=true;window.scene=sceneNova;
+}
+if(typeof window.notaTema==='function'&&!window.notaTema.__fix0031){
+  var notaOrig=window.notaTema;
+  var notaNova=function(tema,cena){
+    var c=cena&&(cena.a?cena:(cena.s||null));
+    if(c&&!cenaValida(c))return -1e9; /* colagem nao soma nota: reprova */
+    return notaOrig.apply(this,arguments);
+  };
+  notaNova.__fix0031=true;window.notaTema=notaNova;
+}
+if(typeof window.geraCena==='function'&&!window.geraCena.__fix0031){
+  var geraOrig=window.geraCena;
+  var geraNova=function(){
+    var r=null;
+    for(var t=0;t<12;t++){
+      r=geraOrig.apply(this,arguments);
+      var c=r&&(r.s||(r.a?r:null))||((typeof GEN!=='undefined'&&GEN)?GEN.s:null);
+      if(cenaValida(c))return r;
+    }
+    return r;
+  };
+  geraNova.__fix0031=true;window.geraCena=geraNova;
+}
+
+/* ---- THOR livre: servidor escolhe a duvida ---- */
+function cenaAtual(){try{return (typeof s!=='undefined'&&s&&s.a&&s.d&&s.b)?s:
+  ((typeof GEN!=='undefined'&&GEN&&GEN.s)?GEN.s:null);}catch(e){return null;}}
+function acoesTexto(){
+  var out=[];
+  try{
+    var ord=(typeof o!=='undefined')?o:null;
+    var acts=(ord&&typeof chainOf==='function')?chainOf(ord):[];
+    (acts||[]).forEach(function(a){
+      if(!a)return;
+      if(a.t==='passe')out.push(NM[a.i]+' passa'+(Number.isInteger(a.to)?' pro '+NM[a.to]:''));
+      else if(a.t==='chute')out.push(NM[a.i]+' chuta');
+      else if(a.t)out.push(NM[a.i]+' '+a.t);
+    });
+    if(ord&&ord.c)out.push(NM[ord.c.i]+' carrega a bola');
+    if(ord)(ord.mv||[]).forEach(function(m,i){if(m)out.push(NM[i]+' corre sem bola');});
+  }catch(e){}
+  return out.slice(0,12);
+}
+var historico=[],eventos=[],rodada=0,ocupado=false,assinatura='';
+function caixa(){
+  var el=document.getElementById('thorLivre0031');
+  if(el)return el;
+  var velho=document.getElementById('thorCurioso2310');
+  el=document.createElement('section');el.id='thorLivre0031';
+  el.setAttribute('aria-label','THOR curioso livre');
+  if(velho&&velho.parentNode){velho.parentNode.insertBefore(el,velho);velho.style.display='none';}
+  else{
+    var lado=document.getElementById('thorLateral2000')||document.body;
+    lado.appendChild(el);
+  }
+  return el;
+}
+function escondeVelho(){
+  var velho=document.getElementById('thorCurioso2310');
+  if(velho)velho.style.display='none';
+}
+async function servidor(modo,pergunta){
+  var c=cenaAtual();if(!c)throw new Error('sem cena');
+  var pt=function(q){return [Math.round(q.x),Math.round(q.y)];};
+  var r=await fetch('/.netlify/functions/thor-livre',{method:'POST',
+    credentials:'same-origin',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({modo:modo||'duvida',pergunta:pergunta||'',rodada:rodada,
+      cena:{a:c.a.map(pt),d:c.d.map(pt),b:pt(c.b),own:(c.own!=null?c.own:null)},
+      acoes:acoesTexto(),historico:historico})});
+  if(!r.ok)throw new Error('servidor HTTP '+r.status);
+  return r.json();
+}
+async function guardaNaMente(texto,leitura){
+  var c=cenaAtual();if(!c)throw new Error('sem cena');
+  var pt=function(q){return [q.x,q.y];};
+  var frame={a:c.a.map(pt),d:c.d.map(pt),b:pt(c.b),own:c.own};
+  var jogada={clientId:'thor-livre-'+Date.now(),
+    titulo:'THOR livre · conversa com o jojos',origem:'desafio',modo:'facil',
+    resultado:'fim',versaoThor:'lab-thor-livre0031',dificuldadeAzul:'normal',passos:[]};
+  var estruturado=JSON.stringify({aprendizado:'thor-livre0031',leitura:leitura,eventos:eventos,fecho:texto});
+  var tudo='APRENDIZADO-THOR-LIVRE '+estruturado+' Conversa: '+historico.map(function(h){
+    return (h.de==='jojos'?'jojos: ':'THOR: ')+h.texto;}).join(' | ');
+  for(var i=0;i<tudo.length&&jogada.passos.length<12;i+=240)
+    jogada.passos.push({passo:jogada.passos.length+1,frames:[frame],fim:null,resumo:tudo.slice(i,i+240)});
+  var r=await fetch('/api/thor-review/jogadas-salvas',{method:'POST',
+    credentials:'same-origin',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({jogada:jogada})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  var rec=await r.json().catch(function(){return{};});
+  if(!rec.receipt||!rec.receipt.confirmed)throw new Error('sem recibo do servidor');
+  return rec;
+}
+function desenha(dados,ehUltima){
+  var el=caixa();escondeVelho();
+  var perg=(dados.resposta?dados.resposta+'<br><br>':'')+'<b></b>';
+  el.innerHTML='<b class="tit">🤔 THOR curioso</b><p class="perg"></p>'
+    +'<div class="ops"></div>'
+    +'<div class="linha"><input type="text" placeholder="Responde ou pergunta pro THOR: por que tu fez isso?">'
+    +'<button type="button" class="enviar">Enviar</button>'
+    +'<button type="button" class="outra">↻ outra dúvida</button></div>'
+    +'<div class="st"></div>';
+  el.querySelector('.perg').innerHTML=perg;
+  el.querySelector('.perg b').textContent=dados.pergunta||'';
+  var ops=el.querySelector('.ops'),st=el.querySelector('.st');
+  var input=el.querySelector('input');
+  st.textContent=ehUltima?'Última: responde e finaliza — vai direto pra mente dele.'
+    :'Responde a dúvida dele: ele gera outra pergunta da tua resposta.';
+  historico.push({de:'thor',texto:(dados.resposta?dados.resposta+' ':'')+(dados.pergunta||''),tipo:dados.tipo||''});
+  eventos.push({tipo:'duvida-dele',duvidaTipo:dados.tipo||'',pergunta:dados.pergunta||'',botoes:dados.ops||[],leitura:dados.leitura||''});
+  function finaliza(texto){
+    if(ocupado)return;ocupado=true;
+    ops.querySelectorAll('button').forEach(function(x){x.disabled=true;});
+    st.textContent='Guardando na mente dele…';
+    guardaNaMente(texto,dados.leitura||'').then(function(){
+      var duv=eventos.filter(function(e){return e.tipo==='duvida-dele';}).map(function(e){return e.duvidaTipo;}).join(', ');
+      st.textContent='✓ Foi pra mente dele, com cena, dúvida ('+duv+'), botões, tua resposta e recibo. O que muda: entra na absorção das 04:00 como sinal desse tipo de dúvida — ele não aprendeu na hora, aprende na reflexão e a próxima dúvida/cena já nasce com isso pesando.';
+      ocupado=false;
+    }).catch(function(e){
+      ocupado=false;
+      ops.querySelectorAll('button').forEach(function(x){x.disabled=false;});
+      st.textContent='Não guardou ('+e.message+'). Nada se perdeu — clica de novo.';
+    });
+  }
+  function responde(texto){
+    if(ocupado||!texto)return;ocupado=true;
+    historico.push({de:'jojos',texto:texto});eventos.push({tipo:'resposta-jojos',texto:texto});
+    if(ehUltima){ocupado=false;finaliza(texto);return;}
+    st.textContent='THOR lendo tua resposta…';
+    servidor('followup').then(function(d2){
+      ocupado=false;desenha(d2,true);
+    }).catch(function(e){
+      ocupado=false;
+      st.textContent='Servidor não respondeu ('+e.message+'). Tenta de novo — tua resposta tá aqui.';
+      historico.pop();
+    });
+  }
+  (dados.ops||[]).forEach(function(txt){
+    var b=document.createElement('button');b.type='button';b.textContent=txt;
+    b.onclick=function(){b.classList.add('on');responde(txt);};
+    ops.appendChild(b);
+  });
+  el.querySelector('.enviar').onclick=function(){
+    var t=(input.value||'').trim();if(!t)return;
+    if(/\?|por ?que|pq\b|como assim/i.test(t)&&!ehUltima){
+      if(ocupado)return;ocupado=true;
+      historico.push({de:'jojos',texto:t});eventos.push({tipo:'pergunta-jojos',texto:t});
+      st.textContent='THOR explicando…';
+      servidor('pergunta-jojos',t).then(function(d2){
+        ocupado=false;desenha(d2,false);
+      }).catch(function(e){
+        ocupado=false;historico.pop();
+        st.textContent='Servidor não respondeu ('+e.message+'). Tenta de novo.';
+      });
+    }else responde(t);
+  };
+  input.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();el.querySelector('.enviar').click();}
+  });
+  el.querySelector('.outra').onclick=function(){
+    if(ocupado)return;rodada++;historico=historico.filter(function(h){return h.de==='thor';});
+    pedeDuvida();
+  };
+}
+function pedeDuvida(){
+  if(ocupado)return;ocupado=true;
+  var el=caixa();escondeVelho();
+  el.innerHTML='<b class="tit">🤔 THOR curioso</b><p class="perg">Lendo a jogada…</p><div class="st"></div>';
+  servidor('duvida').then(function(d){
+    ocupado=false;desenha(d,false);
+  }).catch(function(e){
+    ocupado=false;
+    el.innerHTML='<b class="tit">🤔 THOR curioso</b><p class="perg">Não consegui falar com o servidor ('+e.message+').</p>'
+      +'<div class="ops"><button type="button">Tentar de novo</button></div>'
+      +'<div class="st">Sem servidor eu não invento pergunta de pool.</div>';
+    el.querySelector('button').onclick=function(){pedeDuvida();};
+  });
+}
+var timer=null;
+function agenda(){
+  clearTimeout(timer);
+  timer=setTimeout(function(){
+    var c=cenaAtual();if(!c)return;
+    var sig=JSON.stringify([c.a,c.d,c.b,c.own,acoesTexto()]);
+    if(sig===assinatura&&document.getElementById('thorLivre0031'))return;
+    assinatura=sig;historico=[];eventos=[{tipo:'cena-escolhida',acoes:acoesTexto()}];rodada=0;pedeDuvida();
+  },700);
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('button');if(!b)return;
+  var bt=(b.textContent||'').trim();
+  if(/★|⭐/.test(bt)&&bt.length<=12)eventos.push({tipo:'avaliacao-estrelas',botao:bt,quando:new Date().toISOString()});
+  if(b.id==='pedeCriar1940'||b.hasAttribute('data-pede')||b.id==='treinoPerguntar1835'
+    ||/desenha o que tu faria/i.test(b.textContent||''))agenda();
+},true);
+document.addEventListener('pointerup',function(e){
+  if(e.target&&e.target.id==='c')agenda();
+},true);
+var obs=new MutationObserver(function(){
+  escondeVelho();
+  if(document.getElementById('thorCurioso2310')||document.getElementById('thorLateral2000')){
+    if(!document.getElementById('thorLivre0031'))agenda();
+  }
+});
+obs.observe(document.body,{childList:true,subtree:true});
+agenda();
+}catch(e){}})();
+</script>
+
+
+<!-- latest v37 2027-01-02 -->
+<script>window.THOR_LATEST_VERSAO=37;document.title='THOR latest v37 · JOJO Haxball';</script>
