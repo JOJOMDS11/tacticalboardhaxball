@@ -2,8 +2,9 @@
  "schemaVersion": 1,
  "latest": {
   "version": 32,
-  "file": "2027-01-01-v32.html",
-  "url": "/hbr2-desafio/latest.html"
+  "date": "2027-01-01",
+  "modelId": "gerar-latest",
+  "path": "public/hbr2-desafio/2027-01-01-v32.html"
  },
  "items": [
   {
@@ -10075,6 +10076,12 @@
      "summary": "O benchmark não comprovou uma melhora segura; o modelo ativo deve permanecer."
     }
    }
+  },
+  {
+   "version": 32,
+   "date": "2027-01-01",
+   "modelId": "gerar-latest",
+   "path": "public/hbr2-desafio/2027-01-01-v32.html"
   }
  ],
  "versions": [

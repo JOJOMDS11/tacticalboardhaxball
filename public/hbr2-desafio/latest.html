@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Play the Haxball Daily Challenge: one daily tactical puzzle, plan 3 moves, score, share your result and come back tomorrow. Günlük haxball meydan okuma ve taktik bulmaca; desafio diário de Haxball e desafío diario."><meta name="keywords" content="haxball replay, haxball challenge, haxball challenger, haxball IA, haxball AI, haxball tactics, haxball tática, replay analyzer, haxball 3v3, futsal haxball"><link rel="canonical" href="https://haxballboard.netlify.app/desafios"><meta property="og:title" content="JOJO Haxball — Desafio de replay 3v3"><meta property="og:description" content="Monte a jogada e faça gol contra a defesa azul. Haxball replay challenge grátis."><meta property="og:type" content="website"><meta property="og:url" content="https://haxballboard.netlify.app/desafios"><script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"JOJO Haxball Desafio","url":"https://haxballboard.netlify.app/desafios","genre":"Sports","gamePlatform":"Web browser","description":"Haxball replay challenge 3v3 contra a defesa azul do THOR"}</script><meta property="og:site_name" content="JOJO Haxball"><meta property="og:locale" content="pt_BR"><meta property="og:image" content="https://haxballboard.netlify.app/favicon.svg"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Haxball Replay Challenge · JOJO Haxball"><meta name="twitter:description" content="Desafio de replay 3v3 contra a IA azul do THOR."><meta name="robots" content="index,follow,max-image-preview:large"><title>Haxball Replay Challenge · JOJO Haxball Desafio 3v3</title>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Play the Haxball Daily Challenge: one daily tactical puzzle, plan 3 moves, score, share your result and come back tomorrow. Günlük haxball meydan okuma ve taktik bulmaca; desafio diário de Haxball e desafío diario."><meta name="keywords" content="haxball replay, haxball challenge, haxball challenger, haxball IA, haxball AI, haxball tactics, haxball tática, replay analyzer, haxball 3v3, futsal haxball"><link rel="canonical" href="https://haxballboard.netlify.app/desafios"><meta property="og:title" content="JOJO Haxball — Desafio de replay 3v3"><meta property="og:description" content="Monte a jogada e faça gol contra a defesa azul. Haxball replay challenge grátis."><meta property="og:type" content="website"><meta property="og:url" content="https://haxballboard.netlify.app/desafios"><script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"JOJO Haxball Desafio","url":"https://haxballboard.netlify.app/desafios","genre":"Sports","gamePlatform":"Web browser","description":"Haxball replay challenge 3v3 contra a defesa azul do THOR"}</script><meta property="og:site_name" content="JOJO Haxball"><meta property="og:locale" content="pt_BR"><meta property="og:image" content="https://haxballboard.netlify.app/favicon.svg"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Haxball Replay Challenge · JOJO Haxball"><meta name="twitter:description" content="Desafio de replay 3v3 contra a IA azul do THOR."><meta name="robots" content="index,follow,max-image-preview:large"><title>THOR latest v32 · JOJO Haxball</title>
 <script>/* aud36 cedo: fora do site, API nao chama (sem CORS/404 no preview) */
 (()=>{const noSite=/haxballboard\.netlify\.app$/.test(location.hostname)||location.hostname==='localhost';
  if(noSite||window.__aud36fetch)return;window.__aud36fetch=1;
@@ -2736,13 +2736,20 @@ body{max-width:880px!important;padding:8px!important}
      titulo:'Treino privado · '+(treinoAtual||'livre'),
      origem:'desafio',modo:'facil',resultado:'fim',versaoThor:'lab-treino',
      dificuldadeAzul:'normal',
-     passos:[{passo:1,frames:[],fim:null,
-      resumo:'Feedback do treino '+(treinoAtual||'livre')+': '+texto}]};
+     passos:[]};
+    const cenaF=(typeof s!=='undefined'&&s&&s.a&&s.d&&s.b)?s:GEN.s;
+    const ptF=q=>[q.x,q.y];
+    const frameF={a:cenaF.a.map(ptF),d:cenaF.d.map(ptF),b:ptF(cenaF.b),own:cenaF.own};
+    const tudoF='Feedback do treino '+(treinoAtual||'livre')+': '+texto;
+    for(let iF=0;iF<tudoF.length&&jogada.passos.length<12;iF+=240)
+     jogada.passos.push({passo:jogada.passos.length+1,frames:[frameF],fim:null,resumo:tudoF.slice(iF,iF+240)});
     const r=await fetch('/api/thor-review/jogadas-salvas',{method:'POST',
      credentials:'same-origin',headers:{'Content-Type':'application/json'},
      body:JSON.stringify({jogada})});
     if(!r.ok)throw new Error('HTTP '+r.status);
-    say('Feedback do treino mandado pro THOR: entra na reflexão das 04:00 e volta no inbox.');
+    const recF=await r.json().catch(()=>({}));
+    if(!recF.receipt?.confirmed)throw new Error('sem recibo do servidor');
+    say('Guardado em Modelos > Meus replays salvos. Ainda não foi pro THOR.');
     responde();
    }catch(e){say('Não mandou o feedback ('+e.message+'). Texto ficou na caixa, nada se perdeu.')}
   };
@@ -2883,7 +2890,7 @@ body{max-width:min(1500px,99vw)!important;padding:6px 10px!important}
   const btn=e.target.closest('button');
   if(!btn||!/desenha o que tu faria/.test(btn.textContent))return;
   setTimeout(()=>{try{
-   const sol=(typeof GEN!=='undefined'&&GEN?.sol?.length)?GEN.sol:solve(s);
+   const sol=(typeof GEN!=='undefined'&&GEN?.sol?.length)?GEN.sol:((window.thorSolveDesafio?window.thorSolveDesafio(s):null)||solve(s));
    if(!sol?.length)return;
    planoThor=JSON.parse(JSON.stringify(sol));
    const b=caixa();
@@ -3055,7 +3062,7 @@ body{max-width:min(1240px,99vw)!important;padding:5px 10px!important}
   const btn=e.target.closest('button');
   if(!btn||!/desenha o que tu faria/.test(btn.textContent))return;
   setTimeout(()=>{try{
-   const sol=(typeof GEN!=='undefined'&&GEN?.sol?.length)?GEN.sol:solve(s);
+   const sol=(typeof GEN!=='undefined'&&GEN?.sol?.length)?GEN.sol:((window.thorSolveDesafio?window.thorSolveDesafio(s):null)||solve(s));
    if(!sol?.length)return;
    const sec=$('treinos1835');if(!sec)return;
    $('planoThor1925')?.remove();
@@ -3608,7 +3615,7 @@ body.lab2000 #thorLateral2000{max-width:340px}
    let melhor=null;
    for(let i=0;i<8;i++){try{
      const g=scene();const sol=(window.thorSolveDesafio?window.thorSolveDesafio(g.s):null)||solve(g.s);if(!sol?.length)continue;
-     const nota=notaTema(tema,g.s);
+     const nota=temas.reduce((a,t)=>a+notaTema(t,g.s),0);
      if(!melhor||nota>melhor.nota)melhor={g,sol,nota};
     }catch(_){}}
    return melhor;};
@@ -3653,7 +3660,7 @@ body.lab2000 #thorLateral2000{max-width:340px}
     while(performance.now()<limite&&feitas<240){
      feitas++;
      try{const g=scene();const sol=(window.thorSolveDesafio?window.thorSolveDesafio(g.s):null)||solve(g.s);if(!sol?.length)continue;
-      const nota=notaTema(tema,g.s);
+      const nota=temas.reduce((a,t)=>a+notaTema(t,g.s),0);
       if(!melhor||nota>melhor.nota)melhor={g,sol,nota};
      }catch(_){}}
     const gasto=performance.now()-t0;
@@ -3947,13 +3954,20 @@ body.lab2000 #thorLateral2000{max-width:340px}
   try{const jogada={clientId:'treino-popout-'+Date.now(),
     titulo:'Treino privado · popout THOR responde',origem:'desafio',
     modo:'facil',resultado:'fim',versaoThor:'lab-treino-popout',
-    dificuldadeAzul:'normal',passos:[{passo:1,frames:[],fim:null,
-     resumo:texto+' | '+memoria().resumo}]};
+    dificuldadeAzul:'normal',passos:[]};
+   const cenaP=(typeof s!=='undefined'&&s&&s.a&&s.d&&s.b)?s:GEN.s;
+   const ptP=q=>[q.x,q.y];
+   const frameP={a:cenaP.a.map(ptP),d:cenaP.d.map(ptP),b:ptP(cenaP.b),own:cenaP.own};
+   const tudoP=texto+' | '+memoria().resumo;
+   for(let iP=0;iP<tudoP.length&&jogada.passos.length<12;iP+=240)
+    jogada.passos.push({passo:jogada.passos.length+1,frames:[frameP],fim:null,resumo:tudoP.slice(iP,iP+240)});
    const r=await fetch('/api/thor-review/jogadas-salvas',{method:'POST',
     credentials:'same-origin',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({jogada})});
    if(!r.ok)throw new Error('HTTP '+r.status);
-   return 'Guardado: entra na reflexão das 04:00 e volta no inbox.';
+   const recP=await r.json().catch(()=>({}));
+   if(!recP.receipt?.confirmed)throw new Error('sem recibo do servidor');
+   return 'Guardado em Modelos > Meus replays salvos. Ainda não foi pro THOR.';
   }catch(e){return 'Não guardou no servidor ('+e.message+') — conversa fica aqui, nada se perdeu.';}
  };
  const abrePopout=()=>{
@@ -7714,6 +7728,29 @@ window.addEventListener('keydown',e=>{if((e.key!=='r'&&e.key!=='R')||e.ctrlKey||
   n?.parentElement.querySelector('.order-select')?.click()});
 })();
 </script>
+
+<script>// avaliar-1a5-jojos: garante as 5 estrelas no fim (desafio e latest), sem mudar o resto
+(()=>{if(window.__avaliar1a5)return;window.__avaliar1a5=1;
+ function injeta(){const win=document.getElementById('win'),wt=document.getElementById('wt');
+  if(!win||!wt||win.style.display!=='grid'||!wt.textContent.trim())return;
+  if(wt.querySelector('.dif-estrelas'))return;
+  const box=document.createElement('div');box.className='dif-estrelas';
+  box.style.cssText='margin:12px 0 2px;text-align:center';
+  const lab=document.createElement('div');lab.textContent='O que achou da dificuldade?';
+  lab.style.cssText='font-weight:800;margin-bottom:6px';box.append(lab);
+  const row=document.createElement('div');row.style.cssText='display:flex;gap:6px;justify-content:center';
+  for(let i=1;i<=5;i++){const b=document.createElement('button');b.type='button';b.textContent='★';b.dataset.n=i;
+   b.setAttribute('aria-label',i+' de 5 estrelas');
+   b.style.cssText='font-size:30px;line-height:1;background:none;border:0;cursor:pointer;color:#5b5470;padding:2px';
+   b.onclick=async()=>{row.querySelectorAll('button').forEach(x=>x.style.color=+x.dataset.n<=i?'#ffd34d':'#5b5470');
+    lab.textContent='Obrigado pela avaliação!';
+    try{await fetch('/api/thor-review/dificuldade',{method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({stars:i,nome:(()=>{try{return JSON.parse(localStorage.getItem('jojo.challenge.identity.v1')||'null')?.nickname||'visitante'}catch(_){return 'visitante'}})(),contexto:location.pathname.includes('hbr2-desafio')?'laboratorio':'desafio-publico',desafioId:(window.desafioIdAtual?window.desafioIdAtual():null)})})}catch(_){}};
+   row.append(b)}
+  box.append(row);wt.append(box)}
+ new MutationObserver(injeta).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});
+ setInterval(injeta,500);injeta()})();
+</script>
 <script>
 /* THOR cria/desenha de verdade (jojos 01/01/2027 21:35): busca
    deterministica passe+chute contra o azul, teto 2,5s. O solve
@@ -7887,3 +7924,6 @@ html body:not(.casa) #passWaitRow#passWaitRow#passWaitRow input[type=range]{flex
 @media(max-width:1500px){html body:not(.casa) #hud2255#hud2255#hud2255>*{font-size:10px!important}html body:not(.casa) #hud2255#hud2255#hud2255>:nth-child(2) *{font-size:10px!important}}
 </style>
 <style id="claude-latest-1366">@media(max-width:1500px){html body:not(.casa) #hud2255#hud2255#hud2255>*{white-space:normal!important;line-height:1.2!important;overflow:visible!important}}</style>
+
+<!-- latest v32 2027-01-01 -->
+<script>window.THOR_LATEST_VERSAO=32;document.title='THOR latest v32 · JOJO Haxball';</script>
