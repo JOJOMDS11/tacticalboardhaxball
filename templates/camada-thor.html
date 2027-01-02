@@ -892,4 +892,321 @@ obs.observe(document.body,{childList:true,subtree:true});
 agenda();
 }catch(e){}})();
 </script>
+<!-- fix0043-fluxo-pergunta-retruca-preview (jojos 02/01/2027 00:42)
+     Fluxo certo do feedback do plano, nesta ordem e nenhuma outra:
+     1) PRIMEIRO o jojos pergunta ("por que tu fez isso?");
+     2) THOR retruca/explica em portugues claro, sem coordenada;
+     3) jojos responde no BOTAO;
+     4) SO DEPOIS as estrelas opcionais (avaliacao fica escondida ate la).
+     Tudo aprendizado pra mente dele com recibo confirmado.
+     Junto fix0041: painel sempre visivel na faixa, duvida ou erro com
+     tentar de novo, nunca some. So camada latest; base/v13 intocados. -->
+<style id="fix0042-css">
+#thorFluxo0042{border:2px solid #9b7cff;border-radius:14px;background:#17102b;padding:12px;color:#f6f3ff;text-align:left;box-sizing:border-box;flex:1 1 420px;min-width:min(420px,100%);max-width:100%}
+#thorFluxo0042 b.tit{display:block;font-size:15px;margin-bottom:4px}
+#thorFluxo0042 .passo{font-size:11px;font-weight:900;letter-spacing:.06em;color:#ffe14a;text-transform:uppercase;margin-bottom:6px}
+#thorFluxo0042 .perg{font-size:15px;line-height:1.45;margin:0 0 10px;overflow-wrap:anywhere;white-space:pre-wrap}
+#thorFluxo0042 .ops{display:flex;flex-wrap:wrap;gap:7px}
+#thorFluxo0042 .ops button{background:#241f3d;color:#f6f3ff;border:2px solid #6d5bb5;border-radius:999px;padding:9px 13px;font-weight:800;font-size:13px;cursor:pointer}
+#thorFluxo0042 .ops button:hover{border-color:#ffe14a}
+#thorFluxo0042 .ops button.on{background:#7c3aed;border-color:#ffe14a}
+#thorFluxo0042 .linha{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}
+#thorFluxo0042 input{flex:1 1 220px;min-width:0;background:#0f0b21;color:#f6f3ff;border:2px solid #6d5bb5;border-radius:10px;padding:9px 11px;font-size:14px}
+#thorFluxo0042 .linha button,#thorFluxo0042 .fim button{background:#22c55e;color:#06240f;border:0;border-radius:10px;padding:9px 16px;font-weight:900;cursor:pointer}
+#thorFluxo0042 .fim{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+#thorFluxo0042 .fim button.pular{background:transparent;color:#ffe14a;border:2px dashed #ffe14a}
+#thorFluxo0042 .st{font-size:12px;color:#ffe14a;margin-top:9px;line-height:1.4}
+[data-fix0042-estrelas]{outline:3px solid #ffe14a!important;outline-offset:2px;border-radius:12px}
+</style>
+<script id="fix0043-fluxo-pergunta-retruca-preview">
+(function(){
+if(window.__thorFluxo0042)return;window.__thorFluxo0042=true;
+var NM=['GK','VL','PV'],historico=[],eventos=[],ocupado=false,assinatura='',etapa=1,leitura='',estrelas=[];
+function cenaAtual(){try{
+  if(typeof s!=='undefined'&&s&&s.a&&s.d&&s.b)return s;
+  if(typeof GEN!=='undefined'&&GEN&&GEN.s&&GEN.s.a)return GEN.s;
+  if(window.s&&window.s.a)return window.s;
+}catch(e){}return null;}
+function acoesTexto(){var out=[];try{
+  var ord=(typeof o!=='undefined')?o:null;
+  var acts=(ord&&typeof chainOf==='function')?chainOf(ord):[];
+  (acts||[]).forEach(function(a){if(!a)return;
+    if(a.t==='passe')out.push(NM[a.i]+' passa'+(Number.isInteger(a.to)?' pro '+NM[a.to]:''));
+    else if(a.t==='chute')out.push(NM[a.i]+' chuta');
+    else if(a.t)out.push(NM[a.i]+' '+a.t);});
+  if(ord&&ord.c)out.push(NM[ord.c.i]+' carrega a bola');
+  if(ord)(ord.mv||[]).forEach(function(m,i){if(m)out.push(NM[i]+' corre sem bola');});
+}catch(e){}return out.slice(0,12);}
+/* estrelas escondidas ate a etapa 4 */
+function cardEstrelas(){
+  var els=document.querySelectorAll('div,section,aside');
+  var melhor=null;
+  for(var i=0;i<els.length;i++){
+    var t=els[i].textContent||'';
+    if(t.indexOf('AVALIA AS PARTES')<0)continue;
+    if(els[i].id==='thorFluxo0042')continue;
+    if(!melhor||t.length<(melhor.textContent||'').length)melhor=els[i];
+  }
+  return melhor;
+}
+function escondeEstrelas(){
+  if(etapa>=4)return;
+  var c=cardEstrelas();
+  if(c&&!c.hasAttribute('data-fix0042-estrelas')){
+    c.setAttribute('data-fix0042-estrelas','1');
+    c.dataset.fix0042Display=c.style.display||'';
+  }
+  if(c)c.style.display='none';
+  document.querySelectorAll('button').forEach(function(b){
+    if(/Esconder avaliação|Mostrar avaliação/i.test(b.textContent||''))b.style.display='none';
+  });
+}
+function mostraEstrelas(){
+  var c=cardEstrelas()||document.querySelector('[data-fix0042-estrelas]');
+  if(c){c.style.display=c.dataset.fix0042Display||'';c.scrollIntoView({behavior:'smooth',block:'nearest'});}
+  document.querySelectorAll('button').forEach(function(b){
+    if(/Esconder avaliação|Mostrar avaliação/i.test(b.textContent||''))b.style.display='';
+  });
+  return !!c;
+}
+function faixa(){
+  var jj=document.getElementById('jjf');
+  if(jj&&jj.parentNode)return{host:jj.parentNode,after:jj};
+  var btns=document.querySelectorAll('button');
+  for(var i=0;i<btns.length;i++)if(/Voltar para Modelos/i.test(btns[i].textContent||''))
+    return{host:btns[i].parentNode,after:btns[i]};
+  var velho=document.getElementById('thorCurioso2310');
+  if(velho&&velho.parentNode)return{host:velho.parentNode,after:velho};
+  return{host:document.body,after:null};
+}
+function caixa(){
+  var el=document.getElementById('thorFluxo0042'),f=faixa();
+  if(!el){el=document.createElement('section');el.id='thorFluxo0042';
+    el.setAttribute('aria-label','THOR responde e retruca');}
+  if(el.parentNode!==f.host||!document.body.contains(el)){
+    if(f.after&&f.after.parentNode===f.host)f.host.insertBefore(el,f.after.nextSibling);
+    else f.host.appendChild(el);
+  }
+  el.style.display='block';el.style.visibility='visible';el.style.opacity='1';
+  ['thorCurioso2310','thorLivre0031','thorLivre0041'].forEach(function(id){
+    var v=document.getElementById(id);if(v)v.style.display='none';});
+  escondeEstrelas();
+  return el;
+}
+function mostra(html){var el=caixa();el.innerHTML=html;return el;}
+async function servidor(modo,pergunta){
+  var c=cenaAtual();if(!c)throw new Error('ainda não li a cena do campo');
+  var pt=function(q){return[Math.round(q.x),Math.round(q.y)];};
+  var ctl=('AbortController' in window)?new AbortController():null;
+  var to=ctl?setTimeout(function(){ctl.abort();},15000):null;
+  try{
+    var r=await fetch('/.netlify/functions/thor-livre',{method:'POST',credentials:'same-origin',
+      headers:{'Content-Type':'application/json'},signal:ctl?ctl.signal:undefined,
+      body:JSON.stringify({modo:modo,pergunta:pergunta||'',rodada:0,
+        cena:{a:c.a.map(pt),d:c.d.map(pt),b:pt(c.b),own:(c.own!=null?c.own:null)},
+        acoes:acoesTexto(),historico:historico})});
+    if(!r.ok)throw new Error('servidor respondeu '+r.status+' (a função pode ainda estar publicando)');
+    return await r.json();
+  }catch(e){if(e&&e.name==='AbortError')throw new Error('servidor demorou demais pra responder');throw e;}
+  finally{if(to)clearTimeout(to);}
+}
+async function guarda(){
+  var c=cenaAtual();if(!c)throw new Error('sem cena');
+  var pt=function(q){return[q.x,q.y];};
+  var frame={a:c.a.map(pt),d:c.d.map(pt),b:pt(c.b),own:c.own};
+  var jogada={clientId:'thor-fluxo-'+Date.now(),titulo:'THOR livre · pergunta e retruca com o jojos',
+    origem:'desafio',modo:'facil',resultado:'fim',versaoThor:'lab-thor-fluxo0042',
+    dificuldadeAzul:'normal',passos:[]};
+  var tudo='APRENDIZADO-THOR-LIVRE '+JSON.stringify({aprendizado:'thor-fluxo0042',ordem:['jojos-pergunta','thor-retruca','jojos-botao','estrelas-opcionais'],leitura:leitura,eventos:eventos,estrelas:estrelas})
+    +' Conversa: '+historico.map(function(h){return(h.de==='jojos'?'jojos: ':'THOR: ')+h.texto;}).join(' | ');
+  for(var i=0;i<tudo.length&&jogada.passos.length<12;i+=240)
+    jogada.passos.push({passo:jogada.passos.length+1,frames:[frame],fim:null,resumo:tudo.slice(i,i+240)});
+  var r=await fetch('/api/thor-review/jogadas-salvas',{method:'POST',credentials:'same-origin',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({jogada:jogada})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  var rec=await r.json().catch(function(){return{};});
+  if(!rec.receipt||!rec.receipt.confirmed)throw new Error('sem recibo do servidor');
+}
+function etapa1(){
+  etapa=1;escondeEstrelas();
+  var el=mostra('<b class="tit">🧠 THOR — pergunta primeiro, jojos</b>'
+    +'<div class="passo">1 de 4 · tua pergunta</div>'
+    +'<p class="perg">Olha o plano dele no campo e pergunta o que tu quiser. Ex.: “por que tu fez isso?” Ele retruca e explica, tu responde no botão, e só depois vêm as estrelas.</p>'
+    +'<div class="ops"></div>'
+    +'<div class="linha"><input type="text" placeholder="Por que tu fez isso?">'
+    +'<button type="button" class="enviar">Perguntar</button></div>'
+    +'<div class="st"></div>');
+  var ops=el.querySelector('.ops'),input=el.querySelector('input'),st=el.querySelector('.st');
+  ['Por que tu fez isso?','Por que esse passe?','E se o azul colar em ti?'].forEach(function(txt){
+    var b=document.createElement('button');b.type='button';b.textContent=txt;
+    b.onclick=function(){input.value=txt;el.querySelector('.enviar').click();};
+    ops.appendChild(b);
+  });
+  function pergunta(){
+    var t=(input.value||'').trim();if(!t||ocupado)return;
+    if(!cenaAtual()){st.textContent='Monta ou cria uma jogada no campo primeiro que eu leio a cena.';return;}
+    ocupado=true;historico.push({de:'jojos',texto:t});
+    eventos.push({tipo:'pergunta-jojos',texto:t});
+    st.textContent='THOR lendo o plano e retrucando…';
+    servidor('pergunta-jojos',t).then(function(d){
+      ocupado=false;etapa23(d);
+    }).catch(function(e){
+      ocupado=false;historico.pop();eventos.pop();
+      st.textContent='Não consegui falar com o servidor: '+e.message+'. Tua pergunta tá aqui — tenta de novo. Sem servidor eu não invento resposta.';
+    });
+  }
+  el.querySelector('.enviar').onclick=pergunta;
+  input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();pergunta();}});
+}
+function etapa23(d){
+  etapa=2;leitura=d.leitura||'';
+  var explicacao=(d.resposta||'').trim();
+  var retruca=(d.pergunta||'').trim();
+  var texto=(explicacao?explicacao:'')+(retruca?'\n\n'+retruca:'');
+  if(!texto)texto='Li o plano. Me diz onde tu achou estranho que eu explico melhor.';
+  historico.push({de:'thor',texto:texto,tipo:d.tipo||''});
+  eventos.push({tipo:'thor-retruca',texto:texto,leitura:leitura});
+  var el=mostra('<b class="tit">🧠 THOR retrucou</b>'
+    +'<div class="passo">2 de 4 · ele explicou · 3 de 4 · responde no botão</div>'
+    +'<p class="perg"></p><div class="ops"></div><div class="st">Escolhe um botão. As estrelas só aparecem depois disso.</div>');
+  el.querySelector('.perg').textContent=texto;
+  var ops=el.querySelector('.ops');
+  var botoes=(d.ops&&d.ops.length)?d.ops:['Entendi','Não concordo','Isso eu não faria','Outro cenário'];
+  botoes.forEach(function(txt){
+    var b=document.createElement('button');b.type='button';b.textContent=txt;
+    b.onclick=function(){
+      if(ocupado)return;b.classList.add('on');
+      historico.push({de:'jojos',texto:txt});
+      eventos.push({tipo:'resposta-botao-jojos',texto:txt});
+      etapa4();
+    };
+    ops.appendChild(b);
+  });
+}
+function etapa4(){
+  etapa=4;
+  var tem=mostraEstrelas();
+  var el=mostra('<b class="tit">⭐ Agora sim: estrelas, se quiser</b>'
+    +'<div class="passo">4 de 4 · avaliação opcional</div>'
+    +'<p class="perg">'+(tem?'Avalia as partes ali do lado, do teu jeito. Não quiser avaliar, pula — a conversa já vale de aprendizado.':'Avalia se quiser. Não quiser, pula — a conversa já vale de aprendizado.')+'</p>'
+    +'<div class="fim"><button type="button" class="guardar">Guardar na mente dele</button>'
+    +'<button type="button" class="pular">Pular estrelas e guardar</button></div>'
+    +'<div class="st"></div>');
+  var st=el.querySelector('.st');
+  function fim(pulou){
+    if(ocupado)return;ocupado=true;
+    eventos.push({tipo:pulou?'estrelas-puladas':'estrelas-finalizadas',estrelas:estrelas});
+    st.textContent='Guardando na mente dele…';
+    guarda().then(function(){
+      ocupado=false;
+      st.textContent='✓ Foi pra mente dele com recibo: tua pergunta, a retruca dele, teu botão'+(estrelas.length?', as estrelas':'')+'. Entra na absorção das 04:00 — ele aprende na reflexão, não na hora.';
+      el.querySelectorAll('button').forEach(function(b){b.disabled=true;});
+    }).catch(function(e){
+      ocupado=false;eventos.pop();
+      st.textContent='Não guardou ('+e.message+'). Nada se perdeu — clica de novo.';
+    });
+  }
+  el.querySelector('.guardar').onclick=function(){fim(false);};
+  el.querySelector('.pular').onclick=function(){fim(true);};
+}
+function vigia(){
+  var el=document.getElementById('thorFluxo0042');
+  if(!el||!document.body.contains(el)||el.style.display==='none'){
+    caixa();
+    if(etapa===1&&!ocupado)etapa1();
+    return;
+  }
+  escondeEstrelas();
+  var c=cenaAtual();if(!c||ocupado||etapa>1)return;
+  var sig=JSON.stringify([c.a,c.d,c.b,c.own,acoesTexto()]);
+  if(sig!==assinatura){
+    assinatura=sig;historico=[];estrelas=[];
+    eventos=[{tipo:'cena-escolhida',acoes:acoesTexto()}];
+    etapa1();
+  }
+}
+caixa();etapa1();
+new MutationObserver(function(){vigia();}).observe(document.body,{childList:true,subtree:true});
+setInterval(vigia,1000);
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('button');if(!b)return;
+  var bt=(b.textContent||'').trim();
+  if(etapa>=4&&/★|⭐/.test(bt)&&bt.length<=12){
+    var rotulo='';
+    var pai=b.parentElement;
+    for(var i=0;i<4&&pai;i++,pai=pai.parentElement){
+      var t=(pai.textContent||'').replace(/\s+/g,' ').trim();
+      if(t&&t.length<80){rotulo=t;break;}
+    }
+    estrelas.push({botao:bt,parte:rotulo,quando:new Date().toISOString()});
+    eventos.push({tipo:'avaliacao-estrelas',botao:bt,parte:rotulo});
+  }
+},true);
+})();
+</script>
+
+<script id="fix0043-preview-nao-apaga">
+/* fix0043 (jojos 02/01/2027 00:43): clicar pre-visualizar ou na tela
+   apaga tudo dele - nao pode. Preview roda sem consumir/apagar plano
+   nem linhas; clicar na tela nao limpa a jogada dele. So camada latest. */
+(function(){
+if(window.__thorPreview0043)return;window.__thorPreview0043=true;
+var snap=null,limpezaExplicitaAte=0,previewAte=0,restaurando=false;
+function copiaSegura(v){try{return JSON.parse(JSON.stringify(v));}catch(e){return null;}}
+function temAcao(oo){try{return !!(oo&&(oo.k||oo.c||(oo.mv||[]).some(Boolean)||(oo.acoes||[]).length));}catch(e){return false;}}
+function cenaSig(ss){try{return JSON.stringify([ss.a,ss.d,ss.b,ss.own]);}catch(e){return '';}}
+function guardaSnap(){
+  try{
+    if(typeof o==='undefined'||typeof s==='undefined')return;
+    if(temAcao(o))snap={o:copiaSegura(o),s:copiaSegura(s),sig:cenaSig(s)};
+  }catch(e){}
+}
+function restaura(motivo){
+  if(!snap||restaurando)return false;
+  try{
+    if(typeof o==='undefined'||typeof s==='undefined')return false;
+    if(temAcao(o))return false;
+    if(cenaSig(s)!==snap.sig)return false; /* cena nova de verdade: nao ressuscita plano velho */
+    restaurando=true;
+    Object.keys(o).forEach(function(k){delete o[k];});
+    Object.assign(o,copiaSegura(snap.o));
+    if(typeof draw==='function')draw();
+    restaurando=false;
+    return true;
+  }catch(e){restaurando=false;return false;}
+}
+/* botoes que PODEM limpar/trocar de cena de proposito */
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('button,a');
+  var t=b?(b.textContent||''):'';
+  if((e.target.closest&&e.target.closest('#jjf,#ord,.order-action'))||/LIMPAR|DESFAZER|apagar|excluir|JOGAR LANCE|Treinar|cria essa jogada|desenha o que|Modo Infinito|Desafio do dia|Próximo|Proximo|Nova jogada/i.test(t))
+    limpezaExplicitaAte=Date.now()+4000;
+  if(b&&(b.id==='previewBtn'||/PRÉ-VISUALIZAR|PRE-VISUALIZAR/i.test(t))){
+    guardaSnap();previewAte=Date.now()+30000;
+    /* quando o preview terminar (busy volta a 0), plano/linhas voltam */
+    var espera=setInterval(function(){
+      var ocupado=false;try{ocupado=!!busy;}catch(err){}
+      if(!ocupado&&Date.now()>previewAte-29000){
+        clearInterval(espera);
+        if(restaura('preview')&&typeof say==='function')
+          say('Pré-visualização acabou. A jogada dele continua aí, nada foi apagado nem consumido.');
+      }
+      if(Date.now()>previewAte)clearInterval(espera);
+    },300);
+  }
+},true);
+/* vigia: plano sumiu sem limpeza explicita e cena e a mesma -> volta */
+setInterval(function(){
+  try{
+    var ocupado=false;try{ocupado=!!busy;}catch(e){}
+    if(ocupado)return; /* preview/jogada rodando: nao mexe */
+    if(typeof o!=='undefined'&&temAcao(o)){guardaSnap();return;}
+    if(Date.now()<limpezaExplicitaAte)return;
+    restaura('clique');
+  }catch(e){}
+},400);
+guardaSnap();
+})();
+</script>
+
 
