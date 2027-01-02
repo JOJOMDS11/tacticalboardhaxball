@@ -4760,6 +4760,55 @@ ancora();
 #mapaEnviar{display:block;margin:10px auto 0}
 #mapaResp{text-align:center}
 </style>
+
+<!-- modelos-sem-json1146: aprendizado so no latest, sem JSON cru em Modelos -->
+<script>
+(function(){
+  var MARCAS = ["Lado a lado: tua jogada", "APRENDIZADO-THOR-LIVRE", "{\"aprendizado\":"];
+  function temMarca(t){ return MARCAS.some(function(m){ return t && t.indexOf(m) !== -1; }); }
+  function cartao(el){
+    var atual = el;
+    while (atual.parentElement && atual.parentElement !== document.body) {
+      var pai = atual.parentElement;
+      var texto = pai.textContent || "";
+      if (texto.length > 30000) break;
+      if (/Diário|Diario|Avaliadores|Fofoqueiro|Modelos/.test(texto) && texto.length > 6000) break;
+      atual = pai;
+      if (atual.tagName === "SECTION" || atual.tagName === "ARTICLE") break;
+    }
+    return atual;
+  }
+  function limpar(){
+    var todos = document.querySelectorAll("h1,h2,h3,h4,p,div,section,article,li");
+    var achou = false;
+    todos.forEach(function(el){
+      if (el.dataset && el.dataset.modelosSemJson) return;
+      var texto = el.textContent || "";
+      if (temMarca(texto) && texto.length < 30000) {
+        var alvo = cartao(el);
+        if (alvo && alvo !== document.body) {
+          alvo.style.display = "none";
+          alvo.setAttribute("aria-hidden", "true");
+          if (alvo.dataset) alvo.dataset.modelosSemJson = "1";
+          achou = true;
+        }
+      }
+    });
+    if (achou && !document.getElementById("modelos-sem-json-nota")) {
+      var nota = document.createElement("p");
+      nota.id = "modelos-sem-json-nota";
+      nota.textContent = "A conversa de aprendizado fica só no latest, direto na mente do THOR, em português claro.";
+      nota.style.cssText = "text-align:center;opacity:.85;margin:14px auto;max-width:760px";
+      document.body.appendChild(nota);
+    }
+  }
+  limpar();
+  var vezes = 0;
+  var timer = setInterval(function(){ limpar(); if (++vezes > 20) clearInterval(timer); }, 500);
+  if (window.MutationObserver) new MutationObserver(limpar).observe(document.body, {childList:true, subtree:true});
+})();
+</script>
+
 </body>
 </html>
 <style>/*patch1705 modelos*/
