@@ -2883,7 +2883,7 @@ body{max-width:min(1500px,99vw)!important;padding:6px 10px!important}
   const btn=e.target.closest('button');
   if(!btn||!/desenha o que tu faria/.test(btn.textContent))return;
   setTimeout(()=>{try{
-   const sol=(typeof GEN!=='undefined'&&GEN?.sol?.length)?GEN.sol:solve(s);
+   const sol=(typeof GEN!=='undefined'&&GEN?.sol?.length)?GEN.sol:((window.thorSolveDesafio?window.thorSolveDesafio(s):null)||solve(s));
    if(!sol?.length)return;
    planoThor=JSON.parse(JSON.stringify(sol));
    const b=caixa();
@@ -3055,7 +3055,7 @@ body{max-width:min(1240px,99vw)!important;padding:5px 10px!important}
   const btn=e.target.closest('button');
   if(!btn||!/desenha o que tu faria/.test(btn.textContent))return;
   setTimeout(()=>{try{
-   const sol=(typeof GEN!=='undefined'&&GEN?.sol?.length)?GEN.sol:solve(s);
+   const sol=(typeof GEN!=='undefined'&&GEN?.sol?.length)?GEN.sol:((window.thorSolveDesafio?window.thorSolveDesafio(s):null)||solve(s));
    if(!sol?.length)return;
    const sec=$('treinos1835');if(!sec)return;
    $('planoThor1925')?.remove();
@@ -3608,7 +3608,7 @@ body.lab2000 #thorLateral2000{max-width:340px}
    let melhor=null;
    for(let i=0;i<8;i++){try{
      const g=scene();const sol=(window.thorSolveDesafio?window.thorSolveDesafio(g.s):null)||solve(g.s);if(!sol?.length)continue;
-     const nota=notaTema(tema,g.s);
+     const nota=temas.reduce((a,t)=>a+notaTema(t,g.s),0);
      if(!melhor||nota>melhor.nota)melhor={g,sol,nota};
     }catch(_){}}
    return melhor;};
@@ -3653,7 +3653,7 @@ body.lab2000 #thorLateral2000{max-width:340px}
     while(performance.now()<limite&&feitas<240){
      feitas++;
      try{const g=scene();const sol=(window.thorSolveDesafio?window.thorSolveDesafio(g.s):null)||solve(g.s);if(!sol?.length)continue;
-      const nota=notaTema(tema,g.s);
+      const nota=temas.reduce((a,t)=>a+notaTema(t,g.s),0);
       if(!melhor||nota>melhor.nota)melhor={g,sol,nota};
      }catch(_){}}
     const gasto=performance.now()-t0;
@@ -7868,3 +7868,18 @@ body.lab2000 #thorLateral2000{display:block!important}
  let n=0;const iv=setInterval(()=>{limpa();if(++n>20)clearInterval(iv)},500);
 })();
 </script>
+
+<!-- THOR gerou latest v32 em 2027-01-01 a partir de templates/desafio-base.html (Claude exato) + camada THOR -->
+<script>window.THOR_LATEST_VERSAO=32;document.title='THOR latest v32 · JOJO Haxball';</script>
+
+<!-- THOR gerou latest v33 em 2027-01-01 a partir de templates/desafio-base.html (Claude exato) + camada THOR -->
+<script>window.THOR_LATEST_VERSAO=33;document.title='THOR latest v33 · JOJO Haxball';</script>
+
+<!-- THOR gerou latest v32 em 2027-01-01 a partir de templates/desafio-base.html (Claude exato) + camada THOR -->
+<script>window.THOR_LATEST_VERSAO=32;document.title='THOR latest v32 · JOJO Haxball';</script>
+
+<!-- THOR gerou latest v32 em 2027-01-01 a partir de templates/desafio-base.html (Claude exato) + camada THOR -->
+<script>window.THOR_LATEST_VERSAO=32;document.title='THOR latest v32 · JOJO Haxball';</script>
+
+<!-- THOR gerou latest v32 em 2027-01-01 a partir de templates/desafio-base.html (Claude exato) + camada THOR -->
+<script>window.THOR_LATEST_VERSAO=32;document.title='THOR latest v32 · JOJO Haxball';</script>
