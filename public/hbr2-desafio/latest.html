@@ -7836,3 +7836,35 @@ html body:not(.lab2000):not(.casa) #passWaitRow#passWaitRow#passWaitRow{left:8px
  html body:not(.casa) .aud62-doar.aud62-doar.aud62-doar button,html body:not(.casa) .aud62-doar.aud62-doar.aud62-doar a{flex:1 1 0!important;padding:8px 4px!important;font-size:12px!important;white-space:nowrap!important}
 }
 </style>
+
+<!-- patch2209 jojos: sem abrir/fechar THOR, sem Quadro/Replays/Desafio no topo,
+     so Voltar para Modelos. Painel THOR sempre aberto: criar jogada fica. -->
+<style id="patch2209css">
+#thorToggle2010,#navTopo1835{display:none!important}
+body.lab2000 #layoutLab2000{grid-template-columns:minmax(0,1fr) 340px!important}
+body.lab2000 #thorLateral2000{display:block!important}
+#voltarModelos2209{display:inline-flex;align-items:center;gap:8px;margin:10px 12px 0;
+ padding:10px 16px;background:#372464;color:#fff;border:2px solid #a078ff;
+ border-radius:12px;font-weight:900;text-decoration:none;font-size:15px}
+#voltarModelos2209:hover{background:#4c2f8a}
+@media(max-width:980px){body.lab2000 #layoutLab2000{grid-template-columns:1fr!important}}
+</style>
+<script>
+// patch2209: limpa topo e toggle sem tocar layout/campo/GK/cria-desenha
+(()=>{const limpa=()=>{
+  document.getElementById('thorToggle2010')?.remove();
+  document.getElementById('navTopo1835')?.remove();
+  document.body.classList.remove('painelThorFechado');
+  try{localStorage.removeItem('jojoPainelThor2010')}catch(_){}
+  const lado=document.getElementById('thorLateral2000');
+  if(lado)lado.hidden=false;
+  if(!document.getElementById('voltarModelos2209')){
+   const a=document.createElement('a');a.id='voltarModelos2209';
+   a.href='/modelos';a.textContent='← Voltar para Modelos';
+   document.body.prepend(a);}
+ };
+ limpa();
+ new MutationObserver(limpa).observe(document.body,{childList:true});
+ let n=0;const iv=setInterval(()=>{limpa();if(++n>20)clearInterval(iv)},500);
+})();
+</script>
