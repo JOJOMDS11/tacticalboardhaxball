@@ -159,11 +159,6 @@
   status = 200
   force = true
 
-[[redirects]]
-  from = "/api/thor-livre"
-  to = "/.netlify/functions/thor-livre"
-  status = 200
-  force = true
 
 [[redirects]]
   from = "/*"
