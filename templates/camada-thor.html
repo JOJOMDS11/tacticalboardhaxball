@@ -89,11 +89,14 @@ html body.lab2000.painelThorFechado:not(.casa) .aud62-doar.aud62-doar.aud62-doar
 }
 </style>
 <style id="design2149b">
-html body:not(.casa) #aud31-stage#aud31-stage#aud31-stage{grid-template-rows:auto auto auto!important}
+html body:not(.casa) #aud31-stage#aud31-stage#aud31-stage{grid-template-rows:auto auto!important}
 html body:not(.casa) #aud34-cmds#aud34-cmds#aud34-cmds{grid-area:1/1/2/3!important}
 html body:not(.casa) #aud41-jogadores#aud41-jogadores#aud41-jogadores{grid-area:2/1/3/2!important}
 html body:not(.casa) #aud31-stage#aud31-stage#aud31-stage>canvas#c#c#c#c{grid-area:2/2/3/3!important;max-width:100%!important}
-html body:not(.casa) #aud31-stage#aud31-stage#aud31-stage #jjf#jjf#jjf{grid-area:3/1/4/3!important;width:auto!important;height:auto!important;min-height:44px!important}
+/* aud110: JOGADA (#jjf + chips) mora na coluna esquerda, embaixo de
+   Mudar hotkeys e acima de COMO JOGAR (aud110 no base) — nunca mais
+   na linha 3 embaixo do campo, onde cortava. */
+html body:not(.casa) #aud41-jogadores#aud41-jogadores#aud41-jogadores #jjf#jjf#jjf{grid-area:auto!important;width:100%!important;height:auto!important;min-height:0!important}
 </style>
 <style id="design2149c">
 html body:not(.casa) .aud62-doar.aud62-doar.aud62-doar #contaBtn#contaBtn#contaBtn{position:static!important;flex:1 1 100%!important;width:100%!important;margin:0!important}
@@ -171,3 +174,163 @@ html body:not(.casa) #passWaitRow#passWaitRow#passWaitRow input[type=range]{flex
 @media(max-width:1500px){html body:not(.casa) #hud2255#hud2255#hud2255>*{font-size:10px!important}html body:not(.casa) #hud2255#hud2255#hud2255>:nth-child(2) *{font-size:10px!important}}
 </style>
 <style id="claude-latest-1366">@media(max-width:1500px){html body:not(.casa) #hud2255#hud2255#hud2255>*{white-space:normal!important;line-height:1.2!important;overflow:visible!important}}</style>
+<!-- thor-curioso2310 (jojos 01/01/2027 23:10): THOR curioso de verdade.
+     Pergunta e botoes nascem da cena/jogada ATUAL (s/o/chainOf do
+     latest): passe pro GK, passe pra tras, parede, tabela, chute,
+     carregar, mover sem bola, companheiro livre. Nunca template
+     generico por posicao. Botao clicado guarda pelo caminho existente
+     (POST /api/thor-review/jogadas-salvas, frame real da cena, sem
+     frames:[]). Rotulo honesto: guardado em Modelos, ainda nao foi
+     pro THOR e ele nao aprendeu na hora. -->
+<style id="thor-curioso2310-css">
+#thorCurioso2310{border:2px solid #9b7cff;border-radius:14px;background:#17102b;padding:12px;margin:10px 0;color:#f6f3ff;text-align:left}
+#thorCurioso2310 b.tit{display:block;font-size:15px;margin-bottom:6px}
+#thorCurioso2310 .perg{font-size:15px;line-height:1.45;margin:0 0 10px}
+#thorCurioso2310 .ops{display:flex;flex-wrap:wrap;gap:7px}
+#thorCurioso2310 .ops button{background:#241f3d;color:#f6f3ff;border:2px solid #6d5bb5;border-radius:999px;padding:9px 13px;font-weight:800;font-size:13px;cursor:pointer;text-align:left}
+#thorCurioso2310 .ops button:hover{border-color:#ffe14a}
+#thorCurioso2310 .ops button.on{background:#7c3aed;border-color:#ffe14a}
+#thorCurioso2310 .ops button:disabled{opacity:.55;cursor:default}
+#thorCurioso2310 .st{font-size:12px;color:#ffe14a;margin-top:9px;line-height:1.4}
+</style>
+<script id="thor-curioso2310">
+(function(){try{
+if(window.__thorCurioso2310)return;window.__thorCurioso2310=true;
+var NM=['GK','VL','PV'],ultimaAssinatura='',respondida=false;
+function cena(){try{return (typeof s!=='undefined'&&s&&s.a&&s.d&&s.b)?s:
+ ((typeof GEN!=='undefined'&&GEN&&GEN.s)?GEN.s:null);}catch(e){return null;}}
+function ordem(){try{return (typeof o!=='undefined'&&o)?o:null;}catch(e){return null;}}
+function acoes(ord){try{return (typeof chainOf==='function')?chainOf(ord):[ord&&ord.k].filter(Boolean);}
+ catch(e){return [ord&&ord.k].filter(Boolean);}}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function livre(c){ /* companheiro mais longe do azul mais perto dele */
+ var melhor=null,md=-1;
+ c.a.forEach(function(p,i){if(i===c.own)return;
+  var d=Math.min.apply(null,c.d.map(function(q){return dist(p,q);}));
+  if(d>md){md=d;melhor=i;}});
+ return melhor;}
+function recebedor(c,ord,a,idx){
+ if(Number.isInteger(a.to))return a.to;
+ if(idx===0&&Number.isInteger(ord.to))return ord.to;
+ var cand=[0,1,2].filter(function(i){return i!==a.i;});
+ cand.sort(function(x,y){return dist(c.a[x],a)-dist(c.a[y],a);});
+ return cand[0];}
+function analisa(){
+ var c=cena();if(!c)return null;
+ var ord=ordem(),acts=ord?acoes(ord):[];
+ var dono=c.own!=null?c.own:[0,1,2].sort(function(x,y){return dist(c.a[x],c.b)-dist(c.a[y],c.b);})[0];
+ var leitura='bola com o '+NM[dono];
+ var achados=[];
+ acts.forEach(function(a,idx){
+  if(a.t==='passe'){
+   var rec=recebedor(c,ord,a,idx),de=c.a[a.i];
+   leitura+='; '+NM[a.i]+' passa pro '+NM[rec];
+   if(rec===0)achados.push({tipo:'passe-gk',perg:'Por que tu passou pro GK em vez de sair jogando pra frente?',
+    ops:['Pra fugir da pressão do azul','Pra trocar o lado da jogada','Pra ganhar tempo e respirar','O GK era o único livre']});
+   else if(a.x<de.x-40)achados.push({tipo:'passe-tras',perg:'Por que o '+NM[a.i]+' voltou a bola pro '+NM[rec]+' em vez de forçar pra frente?',
+    ops:['O azul fechou a frente','Pra atrair o azul e abrir o outro lado','Pra não perder a bola no meio','Foi o passe mais seguro']});
+   else if(Math.abs(a.y)>=170)achados.push({tipo:'parede',perg:'Tu mandou a bola pra perto da parede pro '+NM[rec]+'. Por que usar a parede aí?',
+    ops:['Parede é o terceiro homem','Pra fugir da marcação do meio','Pra bola voltar num ângulo melhor','Pra ganhar espaço pro chute']});
+   else achados.push({tipo:'passe',perg:'Por que o '+NM[a.i]+' passou pro '+NM[rec]+' desse jeito, nessa direção?',
+    ops:['Ele tava livre','Pra tirar o azul da frente','Pra acelerar a jogada','Pra preparar o chute dele']});
+   var prox=acts[idx+1];
+   if(prox&&prox.t==='passe'&&prox.i===rec&&recebedor(c,ord,prox,idx+1)===a.i)
+    achados.push({tipo:'tabela',perg:'Tabela '+NM[a.i]+'→'+NM[rec]+'→'+NM[a.i]+': por que devolver de primeira?',
+     ops:['Pra quebrar a marcação','O azul ia chegar junto','Pra sair do outro lado','Pra chutar de frente depois']});
+  }
+  if(a.t==='chute'){
+   var gkAzul=c.d[0],lado=a.y<gkAzul.y?'canto de cima':'canto de baixo';
+   leitura+='; '+NM[a.i]+' chuta no '+lado;
+   achados.push({tipo:'chute',perg:'Por que o '+NM[a.i]+' chutou no '+lado+' em vez de tocar pra alguém?',
+    ops:['O GK azul tava mal posicionado','Era a janela que abriu','Chute de longe pega ele de surpresa','Não tinha passe melhor']});
+  }
+ });
+ if(ord&&ord.c){
+  var de2=c.a[ord.c.i],praFrente=ord.c.x>de2.x+30,praTras=ord.c.x<de2.x-30;
+  leitura+='; '+NM[ord.c.i]+' carrega a bola '+(praFrente?'pra frente':praTras?'pra trás':'pro lado');
+  achados.push({tipo:'carregar',perg:'Por que o '+NM[ord.c.i]+' carregou a bola '+(praFrente?'pra frente em vez de passar logo':praTras?'pra trás em vez de atacar':'pro lado')+'?',
+   ops:['Pra arrastar o marcador junto','Pra esperar o companheiro abrir','Pra abrir ângulo de chute','Pra fugir da pressão']});
+ }
+ if(ord)(ord.mv||[]).forEach(function(m,i){
+  if(!m)return;leitura+='; '+NM[i]+' corre sem bola';
+  achados.push({tipo:'mover',perg:'Por que tu fez o '+NM[i]+' correr sem bola pra lá?',
+   ops:['Pra puxar o marcador','Pra abrir a linha do passe','Pra receber depois','Pra fechar o contra-ataque']});
+ });
+ if(!achados.length){
+  var lv=livre(c);
+  achados.push({tipo:'cena',perg:'Nessa cena a bola tá com o '+NM[dono]+' e o '+NM[lv]+' é quem tá mais livre do azul. Tu sai por ele ou força outro caminho?',
+   ops:['Saio pelo '+NM[lv]+' livre','Forço pelo meio mesmo marcado','Volto pro GK e recomeço','Carrego até o azul sair']});
+ }
+ var assinatura=leitura+'|'+acts.map(function(a){return a.i+a.t+Math.round(a.x)+','+Math.round(a.y);}).join(';')
+  +'|'+(ord&&ord.c?ord.c.i+Math.round(ord.c.x)+','+Math.round(ord.c.y):'')
+  +'|'+(ord?(ord.mv||[]).map(function(m){return m?Math.round(m.x)+','+Math.round(m.y):'-';}).join(';'):'');
+ return {leitura:leitura,achado:achados[achados.length-1],assinatura:assinatura,cena:c};
+}
+function caixa(){
+ var el=document.getElementById('thorCurioso2310');
+ if(el)return el;
+ var lado=document.getElementById('thorLateral2000');
+ if(!lado)return null;
+ el=document.createElement('section');el.id='thorCurioso2310';
+ el.setAttribute('aria-label','THOR curioso');
+ lado.appendChild(el);return el;
+}
+async function guarda(texto,leitura,c){
+ var jogada={clientId:'curioso-'+Date.now(),
+  titulo:'THOR curioso · resposta do jojos',origem:'desafio',modo:'facil',
+  resultado:'fim',versaoThor:'lab-curioso2310',dificuldadeAzul:'normal',passos:[]};
+ var pt=function(q){return [q.x,q.y];};
+ var frame={a:c.a.map(pt),d:c.d.map(pt),b:pt(c.b),own:c.own};
+ var tudo='THOR curioso leu: '+leitura+'. Resposta do jojos: '+texto;
+ for(var i=0;i<tudo.length&&jogada.passos.length<12;i+=240)
+  jogada.passos.push({passo:jogada.passos.length+1,frames:[frame],fim:null,resumo:tudo.slice(i,i+240)});
+ var r=await fetch('/api/thor-review/jogadas-salvas',{method:'POST',
+  credentials:'same-origin',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({jogada:jogada})});
+ if(!r.ok)throw new Error('HTTP '+r.status);
+ var rec=await r.json().catch(function(){return{};});
+ if(!rec.receipt||!rec.receipt.confirmed)throw new Error('sem recibo do servidor');
+}
+function gera(forca){
+ var el=caixa();if(!el)return;
+ var an=analisa();if(!an)return;
+ if(!forca&&an.assinatura===ultimaAssinatura)return;
+ ultimaAssinatura=an.assinatura;respondida=false;
+ el.innerHTML='<b class="tit">🤔 THOR curioso</b>'
+  +'<p class="perg">Li tua jogada: '+an.leitura+'.<br><b>'+an.achado.perg+'</b></p>'
+  +'<div class="ops"></div><div class="st">Responde num botão: guarda a cena de verdade em Modelos. Ele ainda não aprende na hora — entra na reflexão depois.</div>';
+ var ops=el.querySelector('.ops'),st=el.querySelector('.st');
+ an.achado.ops.forEach(function(txt){
+  var b=document.createElement('button');b.type='button';b.textContent=txt;
+  b.onclick=async function(){
+   if(respondida)return;respondida=true;
+   ops.querySelectorAll('button').forEach(function(x){x.disabled=true;});
+   b.classList.add('on');st.textContent='Guardando a cena…';
+   try{await guarda(an.achado.perg+' → '+txt,an.leitura,an.cena);
+    st.textContent='✓ Guardado em Modelos > Meus replays salvos, com a cena real. Ainda não foi pro THOR — ele lê na reflexão, não aprendeu na hora.';}
+   catch(e){respondida=false;
+    ops.querySelectorAll('button').forEach(function(x){x.disabled=false;});
+    st.textContent='Não guardou ('+e.message+'). Clica de novo — nada se perdeu.';}
+  };
+  ops.appendChild(b);
+ });
+}
+var timer=null;
+function agenda(forca){clearTimeout(timer);timer=setTimeout(function(){gera(forca);},forca?350:650);}
+/* criar / desenhar / responder: pergunta nasce da jogada nova */
+document.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('button');if(!b)return;
+ if(b.id==='pedeCriar1940'||b.hasAttribute('data-pede')||b.id==='treinoPerguntar1835'
+  ||/desenha o que tu faria/i.test(b.textContent||''))agenda(true);
+},true);
+/* apos jogada do usuario no campo/comandos */
+document.addEventListener('pointerup',function(e){
+ if(e.target&&e.target.id==='c')agenda(false);
+},true);
+var obs=new MutationObserver(function(){
+ if(document.getElementById('thorLateral2000')){obs.disconnect();agenda(true);}
+});
+obs.observe(document.body,{childList:true});
+agenda(true);
+}catch(e){}})();
+</script>

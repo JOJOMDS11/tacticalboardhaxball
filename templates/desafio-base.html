@@ -1289,14 +1289,14 @@ busy=1;
 if(window.HBR2_DAILY_CANDIDATE&&lives<=0){hbr2FailedCheckpoint=hbr2Checkpoints.at(-1)||null;hbr2PublishDebugState('Morte na etapa '+(hbr2FailedCheckpoint?.step??'?')+'. Escolha como restaurar.')}
 const finalInfinite=n==5&&!DIA&&lives<=0;
 const infiniteContinue=n==5&&!DIA&&lives>0;
-$('lt').textContent=finalInfinite?'FIM DE JOGO\nPontuação final: '+infiniteScore.toLocaleString('pt-BR')+' pontos\nDesafios concluídos: '+infiniteWins+'\nMelhor sequência: '+streak+'\n\n'+t:infiniteContinue?'ERROU! Você perdeu uma vida.\nPróximo mapa carregando...':t;
+$('lt').textContent=finalInfinite?'FIM DE JOGO\nPontuação final: '+infiniteScore.toLocaleString('pt-BR')+' pontos\nDesafios concluídos: '+infiniteWins+'\nMelhor sequência: '+streak+'\n\n'+t:infiniteContinue?'ERROU! Você perdeu uma vida.':t;
 $('retry').textContent=finalInfinite?'Jogar novamente':'Tentar de novo';
 $('retry').hidden=infiniteContinue;
 $('see').hidden=infiniteContinue;
 $('repeatSame').hidden=!(window.HBR2_DAILY_CANDIDATE&&finalInfinite&&GEN?.hbr2&&!GEN?.won);
 $('lose').style.display='block';
 if(finalInfinite){$('challengeRankingBoard').value='infinite-global';$('challengeAccountStatus').textContent='Enviando sua pontuação para o ranking...';void finishChallengeRankedRun(infiniteScore,infiniteWins,hard)}
-if(infiniteContinue){setTimeout(()=>{if(n===5&&!DIA&&lives>0){close0();void novo()}},900)}
+/* aud110: Infinito segura no ERROU ate votar nas estrelas ou pular (sem timer de 900ms) */
 }
 function close(){$('lose').style.display='none';busy=0}
 $('go').onclick=()=>{
@@ -7734,4 +7734,164 @@ window.addEventListener('keydown',e=>{if((e.key!=='r'&&e.key!=='R')||e.ctrlKey||
   box.append(row);wt.append(box)}
  new MutationObserver(injeta).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});
  setInterval(injeta,500);injeta()})();
+</script>
+
+<style id="aud110-jogada-esquerda-css">
+/* aud110 (jojos 01/01 23:10): faixa JOGADA sai debaixo do campo (cortada)
+   e vai pra coluna esquerda, embaixo de Mudar hotkeys e acima de
+   COMO JOGAR, chips 1-5/PASSE/FINALIZACAO empilhados na vertical.
+   Layout do Desafio (Claude) intacto: so a faixa muda de lugar. */
+@media(min-width:901px){
+ html body:not(.lab2000) #aud31-stage#aud31-stage#aud31-stage{grid-template-columns:190px var(--jw,800px)!important}
+ html body #aud41-jogadores#aud41-jogadores{display:flex!important;flex-direction:column!important;
+  align-self:stretch!important;height:auto!important;min-height:0!important;overflow:visible!important}
+ html body #aud41-jogadores#aud41-jogadores>h3{order:1!important}
+ html body #aud41-jogadores#aud41-jogadores>#pick{order:2!important}
+ html body #aud41-jogadores#aud41-jogadores>#jsBarBtn{order:3!important}
+ html body #aud41-jogadores#aud41-jogadores>#aud53-hotkeys{order:4!important}
+ html body #aud41-jogadores#aud41-jogadores>#aud47-faixa{order:5!important}
+ html body #aud41-jogadores#aud41-jogadores>#jjf{order:6!important}
+ html body #aud41-jogadores#aud41-jogadores>#howToPlayButton{order:7!important;flex:1 1 auto!important;
+  margin:6px 0 0!important;min-height:92px!important;aspect-ratio:auto!important}
+ html body #aud41-jogadores#aud41-jogadores>#ord{order:8!important}
+ html body #aud41-jogadores#aud41-jogadores>#jjz{order:9!important}
+ /* chips mesmos de sempre (#aud47-faixa), agora verticais na coluna */
+ html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa{display:flex!important;
+  flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;
+  gap:3px!important;width:100%!important;min-width:0!important;margin:6px 0 0!important;
+  padding:6px!important;border:2px solid #6b4a8f!important;border-radius:12px!important;
+  background:#241b33!important;box-sizing:border-box!important}
+ html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa::before{content:'JOGADA';
+  color:#ffe14a;font:900 13px sans-serif;text-align:center;letter-spacing:.04em}
+ html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa .lim{display:none!important}
+ html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa .chip{display:block!important;
+  flex:none!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;
+  text-align:center!important;white-space:normal!important;overflow:visible!important;
+  text-overflow:clip!important;font-size:11px!important;font-weight:800!important;line-height:1.1!important;
+  padding:2px 3px!important;min-height:0!important;height:auto!important;border-radius:8px!important;cursor:pointer!important}
+ /* editar/trancar/apagar (#jjf) logo abaixo dos chips, sem titulo duplicado
+    e sem a faixa vazia embaixo do campo */
+ html body #aud41-jogadores#aud41-jogadores #jjf#jjf{display:flex!important;flex-direction:column!important;
+  align-items:stretch!important;justify-content:flex-start!important;gap:4px!important;
+  width:100%!important;height:auto!important;min-height:0!important;margin:4px 0 0!important;
+  padding:5px!important;box-sizing:border-box!important;overflow:visible!important}
+ html body #aud41-jogadores#aud41-jogadores #jjf#jjf::before{content:none!important}
+ html body #aud41-jogadores#aud41-jogadores #jjf#jjf:has(>.v){display:none!important}
+ html body #aud41-jogadores#aud41-jogadores #jjf#jjf .i{flex:none!important;width:100%!important;
+  box-sizing:border-box!important;justify-content:space-between!important}
+ html body #aud41-jogadores#aud41-jogadores #jjf#jjf .i span{white-space:normal!important;line-height:1.15!important;flex:1!important;min-width:0!important}
+ html body #aud41-jogadores#aud41-jogadores #jjf#jjf .i{padding:2px 4px!important;font-size:11px!important}
+ html body #aud41-jogadores#aud41-jogadores #jjf#jjf button{padding:1px 3px!important;font-size:11px!important}
+}
+/* 1366x768 e alturas baixas: coluna compacta pra JOGADA + COMO JOGAR
+   caberem em 100%, sem rolagem lateral nem corte embaixo */
+@media(min-width:901px) and (max-height:860px){
+ html body #aud41-jogadores#aud41-jogadores{padding:5px!important;gap:2px!important}
+ html body #aud41-jogadores#aud41-jogadores h3{margin:0 0 3px!important;font-size:11px!important}
+ html body #aud41-jogadores#aud41-jogadores #pick{gap:3px!important}
+ html body #aud41-jogadores#aud41-jogadores #pick button{min-height:24px!important;height:auto!important;
+  padding:2px!important;font-size:12px!important;margin:0!important}
+ html body #aud41-jogadores#aud41-jogadores #jsBarBtn,
+ html body #aud41-jogadores#aud41-jogadores #aud53-hotkeys{min-height:24px!important;height:auto!important;
+  padding:2px 4px!important;font-size:11px!important;margin-top:2px!important}
+ html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa{margin-top:3px!important;padding:3px!important;gap:1px!important}
+ html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa::before{font-size:11px!important}
+ html body #aud41-jogadores#aud41-jogadores #aud47-faixa#aud47-faixa .chip{font-size:9.5px!important;padding:0 2px!important;line-height:1.05!important}
+ html body #aud41-jogadores#aud41-jogadores #howToPlayButton#howToPlayButton{min-height:42px!important;
+  font-size:13px!important;margin-top:3px!important;flex:0 0 42px!important}
+ /* com acoes marcadas, editar/trancar/apagar rola dentro da caixinha
+    pra nao empurrar o COMO JOGAR pra fora da tela em 1366x768 */
+ html body #aud41-jogadores#aud41-jogadores #jjf#jjf{max-height:40px!important;overflow-y:auto!important;padding:3px!important;margin-top:3px!important}
+ html body #aud41-jogadores#aud41-jogadores #howToPlayButton#howToPlayButton .how-icon{display:none!important}
+ html body #aud41-jogadores#aud41-jogadores #howToPlayButton#howToPlayButton{padding:2px!important;line-height:1.05!important;gap:2px!important}
+}
+</style>
+<style id="aud110-estrelas-erro-css">
+/* aud110: estrelas 1-5 tambem na tela de ERRO (#lose), igual ao GOL */
+#lose .dif-estrelas-erro{margin:12px 0 2px;text-align:center}
+#lose .dif-estrelas-erro .dif-lab{font-weight:800;margin-bottom:6px}
+#lose .dif-estrelas-erro .dif-row{display:flex;gap:6px;justify-content:center}
+#lose .dif-estrelas-erro .dif-row button{font-size:30px;line-height:1;background:none;border:0;
+ cursor:pointer;color:#5b5470;padding:2px}
+#lose #pularErro110{background:#22c55e;color:#06280f;font-weight:900}
+</style>
+<script id="aud110-js">
+// aud110 (jojos 01/01 23:10): 1) estrelas no ERRO segurando o Infinito
+// ate votar ou pular; 2) JOGADA na coluna esquerda (hotkeys -> JOGADA
+// -> COMO JOGAR). GOL mantem as estrelas dele, sem duplicar.
+(()=>{
+ const $=id=>document.getElementById(id);
+ /* ---- JOGADA na esquerda ---- */
+ const moveJogada=()=>{
+  if(innerWidth<=900)return;
+  const rail=$('aud41-jogadores'),hot=$('aud53-hotkeys'),how=$('howToPlayButton'),
+        fx=$('aud47-faixa'),jjf=$('jjf');
+  if(!rail||!how)return;
+  // ordem visual e do CSS (order); aqui so garante o pai certo, entre
+  // Mudar hotkeys e COMO JOGAR, mesmo com os arruma() antigos rodando
+  [fx,jjf].forEach(el=>{
+   if(el&&el.parentElement!==rail){
+    if(how.parentElement===rail)rail.insertBefore(el,how);
+    else rail.append(el);}});
+  if(hot&&hot.parentElement===rail&&fx&&fx.parentElement===rail&&
+     !(hot.compareDocumentPosition(fx)&Node.DOCUMENT_POSITION_FOLLOWING))
+   rail.insertBefore(fx,how);
+ };
+ try{moveJogada()}catch(_){} setInterval(()=>{try{moveJogada()}catch(_){}},250);
+ /* ---- estrelas no ERRO ---- */
+ const lose=$('lose'),lt=$('lt');if(!lose||!lt)return;
+ let votou=false,avancou=false,visivel=false;
+ const ehInfinitoErro=()=>{try{return n===5&&!DIA&&lives>0}catch(_){return false}};
+ const avanca=()=>{
+  if(avancou||!ehInfinitoErro())return;avancou=true;
+  close0();void novo();};
+ const garante=()=>{
+  const aberto=lose.style.display==='block'&&lt.textContent.trim();
+  if(!aberto){visivel=false;return}
+  if(!visivel){visivel=true;votou=false;avancou=false;
+   lose.querySelectorAll('.dif-estrelas-erro .dif-row button')
+    .forEach(b=>b.style.color='#5b5470');
+   const lab=lose.querySelector('.dif-estrelas-erro .dif-lab');
+   if(lab)lab.textContent='O que achou da dificuldade?';}
+  let box=lose.querySelector('.dif-estrelas-erro');
+  if(!box){
+   box=document.createElement('div');box.className='dif-estrelas-erro';
+   const lab=document.createElement('div');lab.className='dif-lab';
+   lab.textContent='O que achou da dificuldade?';box.append(lab);
+   const row=document.createElement('div');row.className='dif-row';
+   for(let i=1;i<=5;i++){const b=document.createElement('button');
+    b.type='button';b.textContent='★';b.dataset.n=i;
+    b.setAttribute('aria-label',i+' de 5 estrelas');
+    b.onclick=async()=>{
+     if(votou)return;votou=true;
+     row.querySelectorAll('button').forEach(x=>
+      x.style.color=+x.dataset.n<=i?'#ffd34d':'#5b5470');
+     lab.textContent='Obrigado pela avaliação!';
+     try{await fetch('/api/thor-review/dificuldade',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({stars:i,
+       nome:(()=>{try{return JSON.parse(localStorage.getItem('jojo.challenge.identity.v1')||'null')?.nickname||'visitante'}catch(_){return 'visitante'}})(),
+       pais:(()=>{try{return new Intl.DisplayNames(['pt'],{type:'region'}).of((navigator.language.split('-')[1]||'').toUpperCase())||navigator.language}catch(_){return navigator.language}})(),
+       contexto:location.pathname.includes('hbr2-desafio')?'laboratorio':'desafio-publico',
+       desafioId:(window.desafioIdAtual?window.desafioIdAtual():null)})})}catch(_){}
+     // votou: libera o avanco do Infinito (antes era timer de 900ms)
+     if(ehInfinitoErro())setTimeout(avanca,500);};
+    row.append(b)}
+   box.append(row);
+   const botoes=lose.querySelector('p');
+   if(botoes)lose.insertBefore(box,botoes);else lose.append(box);}
+  let pular=$('pularErro110');
+  if(!pular){
+   pular=document.createElement('button');pular.id='pularErro110';
+   pular.type='button';pular.textContent='Pular / próximo mapa ▸';
+   pular.onclick=avanca;
+   const botoes=lose.querySelector('p');
+   if(botoes)botoes.append(pular);else lose.append(pular);}
+  // pular so no Infinito (nos outros modos retry/ver de novo ja avancam)
+  pular.hidden=!ehInfinitoErro();
+ };
+ new MutationObserver(garante).observe(lose,
+  {childList:true,subtree:true,attributes:true,attributeFilter:['style']});
+ setInterval(garante,300);garante();
+})();
 </script>

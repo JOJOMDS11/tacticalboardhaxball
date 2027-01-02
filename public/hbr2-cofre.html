@@ -137,7 +137,30 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
 #cofreDuvidasBox{display:block!important}
 .cofre-top{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .cofre-top button,.cofre-top a{font-weight:800}
-</style><style id="thor-comentarios-linha">table{width:100%}td,th{white-space:normal!important;word-break:break-word;vertical-align:top}td:last-child{min-width:340px}</style></head>
+</style><style id="thor-comentarios-linha">table{width:100%}td,th{white-space:normal!important;word-break:break-word;vertical-align:top}td:last-child{min-width:340px}</style><style id="cofre-rework-2310">
+/* Cofre rework 01/01 23:10: chips em grade, sem buraco, 100% sem rolagem lateral */
+html,body{overflow-x:hidden!important;max-width:100%}
+#cofreDuvidasBox,#cofreDuvidasList{max-width:100%;box-sizing:border-box;min-width:0}
+#cofreDuvidasBox h3{margin:0 0 6px}
+.cofre-intro{margin:4px 0 8px;border:1px solid #37315e;border-radius:10px;padding:6px 12px;background:#12111f}
+.cofre-intro summary{cursor:pointer;font-weight:800;font-size:13px;color:#c4b5fd}
+.cofre-intro p{margin:6px 0}
+#cofreDuvidasList{display:block!important}
+#cofreDuvidasList>.players-tools,#cofreDuvidasList>.cofre-chips,.j44card.cofre-chips{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;gap:6px!important;align-items:center!important;margin:8px 0!important;padding:8px!important;border:1px solid #37315e!important;border-radius:12px!important;background:#12111f!important;max-width:100%;box-sizing:border-box}
+#cofreDuvidasList>.cofre-chips button{flex:0 0 auto!important;width:auto!important;padding:7px 11px!important;font-size:13px!important;font-weight:800!important;border-radius:999px!important;margin:0!important;white-space:nowrap}
+#cofreDuvidasList article.card,#cofreDuvidasList .j44card{padding:12px!important;margin:8px 0!important;max-width:100%;box-sizing:border-box}
+.cofre-duvida-txt{margin:8px 0!important;font-size:15px;line-height:1.5;background:#1d1838;border:1px solid #6d5bb5;border-radius:12px;padding:10px 12px;overflow-wrap:anywhere}
+.cofre-duvida-txt.recolhida{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cofre-duvida-toggle{padding:5px 12px!important;font-size:12.5px!important;font-weight:800!important;border-radius:999px!important;margin:0 0 8px!important}
+#cofreDuvidasList .players-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:100%}
+#cofreDuvidasList textarea{width:100%!important;box-sizing:border-box!important;max-width:100%}
+#cofreDuvidasList canvas{max-width:100%!important;height:auto!important}
+#cofreFeitas{margin:8px 0!important}
+.j18duvida{font-size:inherit!important;padding:inherit!important;margin:inherit!important}
+#j18Modal .j18duvida-pop{font-size:15px;line-height:1.5;background:#1d1838;border:1px solid #9b7cff;border-radius:12px;padding:10px 12px;margin:8px 0;overflow-wrap:anywhere}
+#j18Modal .j18timer{font-weight:900;font-variant-numeric:tabular-nums;background:#241f3d;border:1px solid #6d5bb5;border-radius:999px;padding:6px 12px;display:inline-block;margin:6px 0}
+@media(max-width:560px){#cofreDuvidasList>.cofre-chips button{padding:6px 9px!important;font-size:12.5px!important}#cofreDuvidasList article.card{padding:10px!important}}
+</style></head>
 <body>
 <script>
 /* Loading bola piscando GK->VL->PV (jojos 29/12): sem spinner generico.
@@ -298,7 +321,7 @@ main section:has(> #cofreDuvidasBox)>*:not(#cofreDuvidasBox){display:none!import
       <h2 class="panel-title">🔐 Adm (só jojos)</h2>
       <p class="stat-sub">Absorção diária às 04:00 (America/Sao_Paulo): lê TODO o backlog pendente de avaliação e bifurcação, sem corte de data — dia sem resposta não expira; responder vários dias de uma vez entra tudo na próxima absorção. Às 04:00 ele transcende sozinho, sem aprovação (rollback manual continua). Kun não vê esta página.</p>
       <p class="stat-sub">O diário é um só, logo acima, só do adm: um por dia, com histórico no calendário dele. Absorção das 04:00 e diário das 18:00 escrevem no mesmo diário.</p>
-      <section id="cofreDuvidasBox"><h3>🤔 Dúvidas do cofre — todos os avaliadores</h3><p class="stat-sub">3 dúvidas reais por dia, uma jogada cada, sem A/B. Perguntas dele depois do envio são <strong>tempo real</strong> e têm muito valor, mas responder é <strong>opcional</strong> — pode só marcar as caixinhas, escrever, os dois, ou deixar em branco.</p><p class="stat-sub">As jogadas onde ele tá mais no meio. Diz bom, ruim ou dúvida e explica o que tu achas — vira reflexão das 04:00, não ordem. As 3 novas só são criadas/selecionadas <strong>depois da reflexão das 04:00</strong> (timer 04:20, espera a reflexão acabar) — assim ele usa o que aprendeu contigo antes de escolher. Pode vir <strong>dúvida besta</strong> também: aquecimento, jogador parado, lance que nem valia. Isso é normal no começo; marca <strong>Ruim</strong> e explica, que ele aprende a não guardar esse tipo.</p><div class="row" style="margin:8px 0"><span class="calwrap"><button id="cofreCalBtn" class="cal-date-btn" type="button" aria-haspopup="true" aria-expanded="false"></button><span id="cofreCalPop" class="cal-pop" hidden></span></span><span class="stat-sub">Calendário das dúvidas: clica num dia pra filtrar; Hoje volta pras 3 de agora.</span></div><div class="cofre-top">
+      <section id="cofreDuvidasBox"><h3>🤔 Dúvidas do cofre — todos os avaliadores</h3><details class="cofre-intro"><summary>Como funciona (resumo — clica pra abrir)</summary><p class="stat-sub">3 dúvidas reais por dia, uma jogada cada, sem A/B. Perguntas dele depois do envio são <strong>tempo real</strong> e têm muito valor, mas responder é <strong>opcional</strong> — pode só marcar as caixinhas, escrever, os dois, ou deixar em branco.</p><p class="stat-sub">As jogadas onde ele tá mais no meio. Diz bom, ruim ou dúvida e explica o que tu achas — vira reflexão das 04:00, não ordem. As 3 novas só são criadas/selecionadas <strong>depois da reflexão das 04:00</strong> (timer 04:20, espera a reflexão acabar) — assim ele usa o que aprendeu contigo antes de escolher. Pode vir <strong>dúvida besta</strong> também: aquecimento, jogador parado, lance que nem valia. Isso é normal no começo; marca <strong>Ruim</strong> e explica, que ele aprende a não guardar esse tipo.</p></details><div class="row" style="margin:8px 0"><span class="calwrap"><button id="cofreCalBtn" class="cal-date-btn" type="button" aria-haspopup="true" aria-expanded="false"></button><span id="cofreCalPop" class="cal-pop" hidden></span></span><span class="stat-sub">Calendário das dúvidas: clica num dia pra filtrar; Hoje volta pras 3 de agora.</span></div><div class="cofre-top">
 <button type="button" id="cofreComoBtn">❓ Como funciona</button>
 <button type="button" id="cofreTrechoBtn">🎬 Aprenda sobre o gravar trecho</button>
 </div><div id="cofreFeitas" class="stat-sub"></div><div id="cofreDuvidasList"><div class="empty">Carregando dúvidas do cofre…</div></div></section>
@@ -1990,7 +2013,8 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
         const totalMs=Math.min(30000,spanTicks/60*1000);
         const frameAt=ms=>{
           const target=track[0].tick+ms/1000*60;
-          let i=0;while(i<track.length-2&&track[i+1].tick<=target)i++;
+          let lo=0,hi=track.length-2;while(lo<hi){const mid=(lo+hi+1)>>1;
+            if(track[mid].tick<=target)lo=mid;else hi=mid-1;}let i=lo;
           const a=track[i],b=track[Math.min(i+1,track.length-1)];
           const t=b.tick>a.tick?Math.max(0,Math.min(1,(target-a.tick)/(b.tick-a.tick))):0;
           const byKey=new Map(b.entities.map(q=>[q.team+":"+q.id,q]));
@@ -2001,9 +2025,12 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
           return{entities,ball};
         };
         let playing=false,raf=null,startStamp=null,offsetMs=0;
+        let _ultimoDecimo=-1;
         const render=ms=>{cv.__thorSegundo=ms/1000;const f=frameAt(ms);draw(f.entities,f.ball);
-          tempo.textContent=(ms/1000).toFixed(1)+"s / "+(totalMs/1000).toFixed(1)+"s · velocidade normal";
-          if(document.activeElement!==seek)seek.value=String(totalMs?Math.round(ms/totalMs*1000):0);};
+          const decimo=Math.round(ms/100);
+          if(decimo!==_ultimoDecimo){_ultimoDecimo=decimo;
+            tempo.textContent=(ms/1000).toFixed(1)+"s / "+(totalMs/1000).toFixed(1)+"s · velocidade normal";
+            if(document.activeElement!==seek)seek.value=String(totalMs?Math.round(ms/totalMs*1000):0);}};
         const stop=()=>{playing=false;if(raf)cancelAnimationFrame(raf);raf=null;};
         const toggle=()=>{
           if(playing){stop();btn.textContent="▶ Continuar jogada";return;}
@@ -2089,7 +2116,7 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
               };
               feitasRow.append(chip);});
             root.append(feitasRow,detalhe);}
-          const nav=document.createElement("div");nav.className="players-tools";
+          const nav=document.createElement("div");nav.className="players-tools cofre-chips";nav.setAttribute("aria-label","Dúvidas abertas");
           nav.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0";
           const salvarPagina=()=>{try{localStorage.setItem("thor-cofre-duvida-pagina-v1",JSON.stringify({date:new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"}),page:cofreDuvidaPage}));}catch(_){}};
           const prev=document.createElement("button");prev.type="button";prev.textContent="‹ Anterior";prev.disabled=cofreDuvidaPage===0;
@@ -2098,18 +2125,26 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
           next.onclick=()=>{cofreDuvidaPage++;salvarPagina();renderCofreDuvidas();};
           nav.append(prev);
           duvidasFiltradas.forEach((_,i)=>{const chip=document.createElement("button");chip.type="button";
-            chip.textContent="Aberta "+(i+1);chip.setAttribute("aria-pressed",String(i===cofreDuvidaPage));
+            chip.className="cofre-chip";chip.textContent="Aberta "+(i+1);chip.setAttribute("aria-pressed",String(i===cofreDuvidaPage));
             if(i===cofreDuvidaPage)chip.style.cssText="background:#7c3aed;color:#fff;font-weight:700";
             chip.onclick=()=>{cofreDuvidaPage=i;salvarPagina();renderCofreDuvidas();};nav.append(chip);});
           nav.append(next);root.append(nav);
           [duvidasFiltradas[cofreDuvidaPage]].forEach((e)=>{const i=cofreDuvidaPage;
-            const card=document.createElement("article");card.className="card";card.style.margin="10px 0";
+            const card=document.createElement("article");card.className="card cofre-card";card.style.margin="8px 0";
             const esc=x=>String(x??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
             const quemLbl=e.quem?.label||null;
             card.innerHTML="<strong>Aberta "+(i+1)+" de "+duvidasFiltradas.length+" (as feitas ficam nos chips verdes acima)</strong> · "+esc(e.category||"lance")+
               (quemLbl?" · 🎯 <strong>"+esc(quemLbl)+"</strong> (anel amarelo)":"")+
               " · nota THOR "+e.notaThor+"/10"+(e.date?" · "+e.date:"")+
-              "<p>"+esc(e.duvidaMotivo||e.criterio||"")+"</p>";
+              "<p class=\"cofre-duvida-txt\"><strong>🤔 Dúvida do THOR:</strong> "+esc(e.duvidaMotivo||e.criterio||"")+"</p>";
+            {const _p=card.querySelector(".cofre-duvida-txt");
+             if(_p&&_p.textContent.length>240){_p.classList.add("recolhida");
+              const _t=document.createElement("button");_t.type="button";_t.className="cofre-duvida-toggle";
+              _t.textContent="▸ Ler a dúvida inteira";_t.setAttribute("aria-expanded","false");
+              _t.onclick=()=>{const ab=_p.classList.toggle("recolhida")===false;
+                _t.textContent=ab?"▾ Recolher a dúvida":"▸ Ler a dúvida inteira";
+                _t.setAttribute("aria-expanded",String(ab));};
+              _p.after(_t);}}
             // Botoes da duvida dele (jojos 29/12): 3-5 opcoes, marca
             // quantas quiser (todas), junto do texto. Ajuda ele pensar.
             // Rascunho localStorage (jojos 29/12): F5 nao apaga texto,
@@ -2414,7 +2449,7 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
  function scan(){document.querySelectorAll('canvas').forEach(attach);}
  scan();renderTray();syncBtns();
  window.__thorMomentosRender=function(){renderTray();syncBtns();};
- new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
+ var _scanT=null;new MutationObserver(function(){clearTimeout(_scanT);_scanT=setTimeout(scan,300);}).observe(document.body,{childList:true,subtree:true});
  /* Anexa os momentos em qualquer feedback que sair da pagina e
     limpa a bandeja so depois do servidor confirmar (resposta ok). */
  var origFetch=window.fetch.bind(window);
@@ -2467,7 +2502,7 @@ textarea::placeholder{color:#8a8a8a!important}
  function arruma(){document.querySelectorAll('textarea').forEach(function(t){
    if(t.getAttribute('spellcheck')!=='true')t.setAttribute('spellcheck','true');
    if(t.getAttribute('lang')!=='pt-BR')t.setAttribute('lang','pt-BR');});}
- arruma();new MutationObserver(arruma).observe(document.body,{childList:true,subtree:true});
+ arruma();var _arrT=null;new MutationObserver(function(){clearTimeout(_arrT);_arrT=setTimeout(arruma,300);}).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 <script>
@@ -3028,7 +3063,7 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick,opts){opts=opts||{};
  }
  function scan(){document.querySelectorAll('canvas').forEach(attach);}
  scan();
- new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
+ var _scanT=null;new MutationObserver(function(){clearTimeout(_scanT);_scanT=setTimeout(scan,300);}).observe(document.body,{childList:true,subtree:true});
  /* Anexa os momentos em qualquer feedback que sair da pagina e
     limpa a bandeja so depois do servidor confirmar (resposta ok). */
  var origFetch=window.fetch.bind(window);
@@ -3081,7 +3116,7 @@ textarea::placeholder{color:#8a8a8a!important}
  function arruma(){document.querySelectorAll('textarea').forEach(function(t){
    if(t.getAttribute('spellcheck')!=='true')t.setAttribute('spellcheck','true');
    if(t.getAttribute('lang')!=='pt-BR')t.setAttribute('lang','pt-BR');});}
- arruma();new MutationObserver(arruma).observe(document.body,{childList:true,subtree:true});
+ arruma();var _arrT=null;new MutationObserver(function(){clearTimeout(_arrT);_arrT=setTimeout(arruma,300);}).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 
@@ -3398,16 +3433,30 @@ function replayPopup(){
   var btn=document.createElement('button');btn.id='j18ReplayBtn';btn.type='button';btn.className='j18chip';
   btn.textContent='▶ Replay + digitar (popup)';
   btn.onclick=function(){
-    var m=modal('<canvas id="j18Cv"></canvas><textarea id="j18Txt" placeholder="Digita vendo o lance..."></textarea>');
+    var duvEl=document.querySelector('#cofreDuvidasList .cofre-duvida-txt');
+    var m=modal('<div class="j18duvida-pop"></div><span class="j18timer">⏱ 0,0s</span><canvas id="j18Cv"></canvas><textarea id="j18Txt" placeholder="Digita vendo o lance..."></textarea>');
     var c2=m.querySelector('#j18Cv'),ta=m.querySelector('#j18Txt');
-    var main=document.querySelector('textarea');
+    var duvBox=m.querySelector('.j18duvida-pop'),timerEl=m.querySelector('.j18timer');
+    duvBox.textContent=duvEl?duvEl.textContent.trim():'🤔 Dúvida do THOR: (texto da dúvida aberta na página)';
+    var main=document.querySelector('#cofreDuvidasList textarea')||document.querySelector('textarea');
     if(main)ta.value=main.value;
     ta.oninput=function(){if(main){main.value=ta.value;main.dispatchEvent(new Event('input',{bubbles:true}));}};
+    var ultimoSeg=null,ultimoTxt='';
     var timer=setInterval(function(){
-      if(m.hidden){clearInterval(timer);return;}
-      var src=document.querySelector('canvas'); if(!src)return;
-      if(c2.width!==src.width){c2.width=src.width;c2.height=src.height;}
-      try{c2.getContext('2d').drawImage(src,0,0);}catch(_){}
+      if(m.hidden||!document.body.contains(c2)){clearInterval(timer);return;}
+      if(document.hidden)return;
+      var src=document.querySelector('#cofreDuvidasList canvas')||document.querySelector('canvas'); if(!src)return;
+      var seg=(src.__thorSegundo!=null&&isFinite(src.__thorSegundo))?src.__thorSegundo:null;
+      var totalTxt='';
+      var bar=src.parentElement?src.parentElement.textContent:'';
+      var mm=bar.match(/\/\s*(\d+[.,]\d+)\s*s/); if(mm)totalTxt=' / '+mm[1]+'s';
+      var rotulo='⏱ '+(seg!=null?seg.toFixed(1).replace('.',',')+'s':'—')+totalTxt+' do lance';
+      if(rotulo!==ultimoTxt){ultimoTxt=rotulo;timerEl.textContent=rotulo;}
+      if(seg!=null&&seg===ultimoSeg)return; /* pausado: nao redesenha */
+      ultimoSeg=seg;
+      var w=Math.min(760,src.width);
+      if(c2.width!==w){c2.width=w;c2.height=Math.round(w*src.height/src.width);}
+      try{c2.getContext('2d').drawImage(src,0,0,c2.width,c2.height);}catch(_){}
     },100);
   };
   (document.querySelector('h1,h2,header')||document.body).appendChild(btn);
@@ -3432,11 +3481,11 @@ function cofre(){
       },800);});
     }
   });
-  document.querySelectorAll('[class*=duvida i],[id*=duvida i]').forEach(function(el){
+  document.querySelectorAll('#cofreDuvidasList .cofre-duvida-txt').forEach(function(el){
     if(txt(el).length>15)el.classList.add('j18duvida');
   });
   /* pendentes sem enviar: botao que clica no enviar existente da pagina */
-  document.querySelectorAll('*').forEach(function(el){
+  document.querySelectorAll('#cofreDuvidasList *').forEach(function(el){
     if(el.children.length===0&&/^pendentes?$/i.test(txt(el))){
       var pai=el.closest('section,article,div'); if(!pai||pai.querySelector('.j18enviar'))return;
       var b=document.createElement('button');b.type='button';b.className='j18enviar';b.textContent='Enviar pendentes';
@@ -3446,8 +3495,7 @@ function cofre(){
   });
 }
 function roda(){try{dias();bug();gravar();inbox();replayPopup();cofre();}catch(e){}}
-roda(); setInterval(roda,1500);
-new MutationObserver(function(){roda();}).observe(document.body,{childList:true,subtree:true});
+roda();var _j18T=null;new MutationObserver(function(){clearTimeout(_j18T);_j18T=setTimeout(roda,400);}).observe(document.body,{childList:true,subtree:true});
 }catch(e){}})();
 </script>
 <script id="jojos0044">
@@ -3628,7 +3676,7 @@ function cofre(){
  var feitas=document.getElementById('cofreFeitas');
  if(feitas){feitas.style.display='block';if(!txt(feitas))feitas.textContent='Nenhuma dúvida enviada hoje ainda.';}
  var lista=document.getElementById('cofreDuvidasList'); if(!lista)return;
- var cards=[...lista.children].filter(function(el){return txt(el).length>15;});
+ var cards=[...lista.children].filter(function(el){return el.tagName==='ARTICLE';}); /* nav de chips/feitas nao e card: era isso que empilhava Aberta 1..N */
  cards.forEach(function(card){
    card.classList.add('j44card');
    var t=txt(card),feita=/respondida|já enviada|✓ feita|feita ✓/i.test(t);
@@ -3694,8 +3742,8 @@ document.addEventListener('click',function(e){
 },true);
 var rodando=false,agendado=null;
 function roda(){if(rodando)return;rodando=true;try{inboxCelular();cofre();}catch(e){}rodando=false;}
-function agenda(){if(agendado)return;agendado=setTimeout(function(){agendado=null;roda();},250);}
-roda();setInterval(roda,1400);
+function agenda(){if(agendado)return;agendado=setTimeout(function(){agendado=null;roda();},400);}
+roda(); /* sem interval: agenda() do observer ja cobre */
 new MutationObserver(agenda).observe(document.body,{childList:true,subtree:true});
 }catch(e){}})();
 </script>
@@ -3818,7 +3866,7 @@ document.addEventListener('click',function(e){
 },true);
 window.addEventListener('resize',ancora);
 document.addEventListener('scroll',ancora,true);
-setInterval(ancora,400);
+setInterval(ancora,1000);
 ancora();
 }catch(e){}})();
 </script>
@@ -3835,7 +3883,7 @@ const hoje=pop&&pop.querySelector('[data-cal-hoje]');
 if(hoje){hoje.click()}else{cal.click();setTimeout(()=>{const h=document.querySelector('#cofreCalPop [data-cal-hoje]');if(h)h.click()},50)}
 document.getElementById('cofreDuvidasBox')?.scrollIntoView({behavior:'smooth',block:'start'});};
 cal.closest('.calwrap')?.after(b);};
-new MutationObserver(poe).observe(document.documentElement,{childList:true,subtree:true});poe();setInterval(poe,1000);})();</script>
+var _poeT=null;new MutationObserver(function(){clearTimeout(_poeT);_poeT=setTimeout(poe,300);}).observe(document.documentElement,{childList:true,subtree:true});poe();})();</script>
 <!-- thor-inbox-lado-imessage-20270101-2223
      Mensagens do THOR: fora do topo, no lado (canto esquerdo, discreto),
      painel pequeno tipo iMessage no lado direito. Sem zip ainda: camada
@@ -3969,7 +4017,7 @@ new MutationObserver(poe).observe(document.documentElement,{childList:true,subtr
   }
 
   var timer = null;
-  function agendar(){ clearTimeout(timer); timer = setTimeout(aplicar, 120); }
+  function agendar(){ clearTimeout(timer); timer = setTimeout(aplicar, 500); }
   aplicar();
   new MutationObserver(agendar).observe(document.documentElement, {childList:true, subtree:true});
   window.addEventListener('resize', agendar);
@@ -4028,7 +4076,7 @@ function arruma(){
 }
 arruma();
 document.addEventListener('DOMContentLoaded',arruma);
-setInterval(arruma,600);
+var _hT=null;new MutationObserver(function(){clearTimeout(_hT);_hT=setTimeout(arruma,400);}).observe(document.body,{childList:true,subtree:true});setTimeout(arruma,1500);
 }catch(e){}})();
 </script>
 <script id="jojosInboxMensagensThor">
@@ -4058,6 +4106,174 @@ function arruma(){
 }
 arruma();
 document.addEventListener('DOMContentLoaded',arruma);
-setInterval(arruma,400);
+var _mT=null;new MutationObserver(function(){clearTimeout(_mT);_mT=setTimeout(arruma,400);}).observe(document.body,{childList:true,subtree:true});setTimeout(arruma,1500);
+}catch(e){}})();
+</script>
+<!-- thor-telefone2310 (jojos 01/01/2027 23:07): UMA camada final manda no
+     telefone nas duas paginas. Causa do bugado/lento: j18+j44+jCel+
+     thor-inbox.js(dock)+header+imessage brigando, cada um com
+     setInterval/MutationObserver na pagina inteira e fetch a cada
+     abrir/voltar; no Cofre nem a camada jCel existia (telefone cortado).
+     Aqui: modal sai do dock/j18Fone pro body, lista iMessage pequena
+     no lado direito, cache thorInboxCacheV1 na hora, 1 fetch por
+     abertura no maximo (60s), 15 itens + ver mais, clique delegado,
+     voltar sem re-buscar, X dentro do telefone sempre visivel.
+     Detalhe continua sendo o motor existente (confirmar/retrucar). -->
+<style id="thor-telefone2310-css">
+html body #thorInboxDock.aberto #thorInboxBtn{display:inline-flex!important}
+html body #thorInboxModal{position:fixed!important;inset:auto!important;right:8px!important;bottom:8px!important;left:auto!important;top:auto!important;width:min(360px,calc(100vw - 16px))!important;height:min(680px,calc(100dvh - 16px))!important;z-index:2147483010!important;background:transparent!important;padding:0!important;pointer-events:none!important;display:none!important}
+html body #thorInboxModal.aberto{display:block!important;pointer-events:auto!important}
+html body #thorInboxDialog{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;box-sizing:border-box!important;background:#0f0e1d!important;border:3px solid #9b7cff!important;border-radius:34px!important;padding:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;color:#f6f3ff!important;box-shadow:0 18px 60px rgba(0,0,0,.7)!important;font-family:system-ui,sans-serif!important;pointer-events:auto!important}
+#j2310Top{flex:none;display:flex;align-items:center;gap:8px;padding:12px 12px 10px;background:#171529;border-bottom:1px solid #332b52}
+#j2310Voltar{display:none;background:#241f3d;color:#fff;border:1px solid #9b7cff;border-radius:999px;padding:8px 12px;font-weight:900;font-size:14px;cursor:pointer;flex:none}
+#thorInboxDialog.j2310-aberta #j2310Voltar{display:inline-block}
+#j2310Tit{flex:1;min-width:0;text-align:center;font-weight:900;font-size:15px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#j2310X{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid #9b7cff;background:#241f3d;color:#fff;font-size:17px;font-weight:900;cursor:pointer;line-height:1}
+#j2310Corpo{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding:8px 12px 16px;box-sizing:border-box;scrollbar-width:thin}
+html body #thorInboxDialog>div:not(#j2310Top):not(#j2310Corpo){display:none!important}
+#j2310Corpo #thorInboxNav,#j2310Corpo #thorInboxTipos,#j2310Corpo .thor-msg-nav,#j2310Corpo #jCelLista,#j2310Corpo #j44Conversas{display:none!important}
+#thorInboxDialog.j2310-lista #thorInboxList{display:none!important}
+#thorInboxDialog.j2310-aberta #j2310Lista{display:none!important}
+#thorInboxDialog.j2310-aberta #thorInboxList{display:block!important}
+.j2310Dia{color:#ffd34d;font-weight:900;font-size:12px;padding:12px 2px 4px}
+.j2310Item{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid #262144;padding:11px 2px;color:#f6f3ff;cursor:pointer;box-sizing:border-box;font:inherit}
+.j2310Item:active{background:#1a1733}
+.j2310Ava{flex:none;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#7655dd,#9b7cff);display:flex;align-items:center;justify-content:center;font-size:20px}
+.j2310Meio{flex:1;min-width:0}
+.j2310L1{display:flex;justify-content:space-between;gap:8px}
+.j2310Tipo{font-weight:900;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.j2310Data{flex:none;font-size:11px;color:#aaa4bc;font-weight:700}
+.j2310Trecho{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;color:#c9c2e8;line-height:1.35;margin-top:2px}
+.j2310Dot{flex:none;width:10px;height:10px;border-radius:50%;background:#0a84ff}
+.j2310Lida{flex:none;color:#8fe3b0;font-size:13px;font-weight:900}
+#j2310Mais{width:100%;margin:12px 0 4px;padding:12px;border-radius:999px;border:1px solid #9b7cff;background:#241f3d;color:#fff;font-weight:900;cursor:pointer}
+#j2310Vazio{padding:20px 4px;color:#d8d2f5;font-size:14px;line-height:1.5}
+html body #thorInboxConfirmModal{z-index:2147483020!important}
+html body #jXFechar{display:none!important}
+</style>
+<script id="thor-telefone2310">
+(function(){try{
+if(window.__j2310Init)return;window.__j2310Init=true;
+var TIPO={avaliacao:'⭐ Avaliação',bifurcacao:'⑂ Bifurcação',retrucada:'↩ Retrucada','cofre-duvida':'🤔 Cofre','thor-desafios':'🧠 Desafio'};
+var receipts=null,mostra=15,buscando=false,ultimaBusca=0,pronto=false;
+function $(id){return document.getElementById(id);}
+function esc(t){return String(t==null?'':t).replace(/[<>&"]/g,function(c){return{'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];});}
+function diaDe(r){return String(r.date||'').slice(0,10);}
+function fmtDia(d){var p=d.split('-');return p.length===3?(p[2]+'/'+p[1]+'/'+p[0]):d;}
+function trecho(r){return String(r.thorResponde||r.interpretacao||r.comentarioOriginal||(r.lance&&r.lance.label)||'Mensagem do THOR').replace(/\s+/g,' ').trim().slice(0,140);}
+function vista(nome){var d=$('thorInboxDialog');if(!d)return;d.classList.remove('j2310-lista','j2310-aberta','jcel-lista','jcel-aberta');d.classList.add(nome);var c=$('j2310Corpo');if(c)c.scrollTop=0;}
+function desenha(){
+ var lista=$('j2310Lista');if(!lista)return;
+ if(!receipts){lista.innerHTML='<div id="j2310Vazio">Carregando mensagens…</div>';return;}
+ if(!receipts.length){lista.innerHTML='<div id="j2310Vazio">📭 Nenhuma mensagem do THOR ainda.</div>';return;}
+ var html='',diaAtual='';
+ receipts.slice(0,mostra).forEach(function(r,i){
+  var dia=diaDe(r);
+  if(dia!==diaAtual){diaAtual=dia;html+='<div class="j2310Dia">'+esc(fmtDia(dia))+'</div>';}
+  html+='<button type="button" class="j2310Item" data-j2310="'+i+'"><span class="j2310Ava">🤖</span>'
+   +'<span class="j2310Meio"><span class="j2310L1"><span class="j2310Tipo">'+esc(TIPO[r.sourceType]||r.sourceType||'THOR')+'</span>'
+   +'<span class="j2310Data">'+esc(fmtDia(dia).slice(0,5))+'</span></span>'
+   +'<span class="j2310Trecho">'+esc(trecho(r))+'</span></span>'
+   +(r.confirmed?'<span class="j2310Lida">✓</span>':'<span class="j2310Dot" title="não lida"></span>')+'</button>';
+ });
+ if(receipts.length>mostra)html+='<button type="button" id="j2310Mais">Ver mais ('+(receipts.length-mostra)+' restantes)</button>';
+ lista.innerHTML=html;
+}
+function doCache(){
+ try{var c=JSON.parse(localStorage.getItem('thorInboxCacheV1')||'null');
+  if(c&&c.receipts){receipts=c.receipts;desenha();return true;}}catch(e){}
+ return false;
+}
+function busca(forca){
+ if(buscando)return;
+ if(!forca&&receipts&&Date.now()-ultimaBusca<60000)return;
+ buscando=true;
+ fetch('/api/thor-review/inbox',{credentials:'same-origin'})
+  .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();})
+  .then(function(d){receipts=(d&&d.receipts)||[];ultimaBusca=Date.now();
+   try{localStorage.setItem('thorInboxCacheV1',JSON.stringify(d));}catch(e){}
+   desenha();})
+  .catch(function(){if(!receipts){var l=$('j2310Lista');
+   if(l)l.innerHTML='<div id="j2310Vazio">⚠️ Não consegui carregar agora — tuas mensagens NÃO foram apagadas.</div>';}})
+  .then(function(){buscando=false;});
+}
+function dedupe(){
+ var item=document.querySelector('#thorInboxList .thor-inbox-item');if(!item)return;
+ var vistos={};
+ item.querySelectorAll('button').forEach(function(b){
+  var k=(b.textContent||'').replace(/\s+/g,' ').trim().toLowerCase();
+  if(!/^(concordo|discordo|quase|retrucar|🗑 apagar esta mensagem|apagar esta mensagem)$/.test(k))return;
+  if(vistos[k])b.style.setProperty('display','none','important');else vistos[k]=1;
+ });
+}
+function abreMensagem(r){
+ monta();
+ /* dirige o motor existente uma vez: Todos -> dia -> chip da mensagem */
+ var todos=document.querySelector('[data-inbox-tipo="todos"]');if(todos)todos.click();
+ var lidas=[].slice.call(document.querySelectorAll('#thorInboxLida button'))
+  .filter(function(b){return /lidas e não lidas/i.test(b.textContent);})[0];
+ if(lidas&&lidas.getAttribute('aria-pressed')!=='true')lidas.click();
+ if(window.__thorSetDay)window.__thorSetDay(diaDe(r));
+ var doDia=(receipts||[]).filter(function(x){return diaDe(x)===diaDe(r);});
+ var idx=doDia.indexOf(r);
+ var chips=document.querySelectorAll('[data-inbox-msg]');
+ if(chips[idx])chips[idx].click();
+ vista('j2310-aberta');
+ setTimeout(dedupe,60);
+}
+function fecha(){
+ var m=$('thorInboxModal');if(m){m.classList.remove('aberto','jx-minimizado');}
+ var dock=$('thorInboxDock');if(dock)dock.classList.remove('aberto');
+ var f=$('j18Fone');if(f)f.hidden=true;
+}
+function abre(){
+ monta();
+ var m=$('thorInboxModal');if(!m)return;
+ m.classList.remove('jx-minimizado');m.classList.add('aberto');
+ var dock=$('thorInboxDock');if(dock)dock.classList.remove('aberto');
+ vista('j2310-lista');mostra=15;
+ if(!receipts)doCache();
+ desenha();busca(false);
+}
+function monta(){
+ var modal=$('thorInboxModal'),d=$('thorInboxDialog'),listaMotor=$('thorInboxList');
+ if(!modal||!d||!listaMotor)return false;
+ if(modal.parentElement!==document.body)document.body.appendChild(modal);
+ if(pronto&&$('j2310Top')){var c=$('j2310Corpo');
+  if(c&&listaMotor.parentElement!==c)c.appendChild(listaMotor);return true;}
+ var top=document.createElement('div');top.id='j2310Top';
+ top.innerHTML='<button type="button" id="j2310Voltar">‹ Mensagens</button>'
+  +'<div id="j2310Tit">💬 MENSAGENS DO THOR</div>'
+  +'<button type="button" id="j2310X" aria-label="Fechar mensagens do THOR">✕</button>';
+ var corpo=document.createElement('div');corpo.id='j2310Corpo';
+ var lista=document.createElement('div');lista.id='j2310Lista';
+ corpo.appendChild(lista);corpo.appendChild(listaMotor);
+ d.prepend(corpo);d.prepend(top);
+ top.querySelector('#j2310Voltar').onclick=function(){vista('j2310-lista');desenha();};
+ top.querySelector('#j2310X').onclick=fecha;
+ lista.addEventListener('click',function(e){
+  if(e.target.id==='j2310Mais'){mostra+=15;desenha();return;}
+  var b=e.target.closest&&e.target.closest('[data-j2310]');if(!b)return;
+  var r=(receipts||[])[Number(b.getAttribute('data-j2310'))];
+  if(r)abreMensagem(r);
+ });
+ /* detalhe re-renderizado pelo motor: so dedupe, escopo = lista do motor */
+ new MutationObserver(function(){dedupe();})
+  .observe(listaMotor,{childList:true});
+ vista('j2310-lista');pronto=true;
+ return true;
+}
+/* captura no document: abre pelo caminho leve e nao dispara os
+   handlers velhos (fetch a cada abrir do motor/jCel) */
+document.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('#thorInboxBtn');if(!b)return;
+ e.preventDefault();e.stopPropagation();abre();
+},true);
+document.addEventListener('keydown',function(e){
+ if(e.key==='Escape')fecha();
+});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',monta);
+else monta();
+setTimeout(monta,600); /* thor-inbox.js (defer) move pro dock depois */
 }catch(e){}})();
 </script>
