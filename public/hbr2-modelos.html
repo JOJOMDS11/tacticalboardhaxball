@@ -4889,6 +4889,119 @@ ancora();
 })();
 </script>
 
+
+<!-- thor-cofre-popout-inbox-claro-1148 -->
+<script>
+(function(){
+ if(window.__thorCofrePopout1148) return; window.__thorCofrePopout1148=true;
+ function texto(el){return (el&&el.innerText||'').trim()}
+
+ /* ---- inbox: português claro, sem coordenada ---- */
+ function limparFrase(s){
+   return s
+     .replace(/\(trecho de [^)]*amostras de posi[cç][aã]o\)/gi,'')
+     .replace(/a bola saiu de \([^)]*\) e terminou em \([^)]*\)\s*\(\d+\s*de dist[aâ]ncia no campo\)/gi,'a bola saiu de um lado e foi pro outro lado do campo')
+     .replace(/\b(VL|PV|GK) azul em \([^)]*\)/gi,'$1 azul')
+     .replace(/\b(VL|PV|GK) vermelho em \([^)]*\)/gi,'$1 vermelho')
+     .replace(/\(-?\d+\s*,\s*-?\d+\)/g,'')
+     .replace(/\b\d+\s*amostras de posi[cç][aã]o\b/gi,'')
+     .replace(/\b\d+\s*de dist[aâ]ncia no campo\b/gi,'')
+     .replace(/\s+([;:,.])/g,'$1')
+     .replace(/\(\s*\)/g,'')
+     .replace(/[ \t]{2,}/g,' ');
+ }
+ function limparInbox(){
+   var raizes=[].slice.call(document.querySelectorAll('div,section,aside')).filter(function(e){
+     var t=texto(e);
+     return (t.indexOf('MENSAGENS DO THOR')>=0||t.indexOf('THOR responde')>=0) && t.length<20000;
+   });
+   raizes.sort(function(a,b){return texto(a).length-texto(b).length});
+   var raiz=raizes[0]; if(!raiz) return;
+   var walker=document.createTreeWalker(raiz,NodeFilter.SHOW_TEXT);
+   var nos=[]; while(walker.nextNode()) nos.push(walker.currentNode);
+   nos.forEach(function(no){
+     var pai=no.parentElement;
+     if(!pai||/SCRIPT|STYLE|TEXTAREA|INPUT/.test(pai.tagName)) return;
+     var novo=limparFrase(no.nodeValue);
+     if(novo!==no.nodeValue) no.nodeValue=novo;
+   });
+ }
+
+ /* ---- cofre: popout pra digitar vendo a dúvida ---- */
+ function caixaDuvida(){
+   var els=[].slice.call(document.querySelectorAll('div,section,article')).filter(function(e){
+     var t=texto(e);
+     return t.indexOf('Dúvida do THOR:')>=0 && t.length>80 && t.length<6000 && !e.closest('.thor-popout-1148');
+   });
+   els.sort(function(a,b){return texto(a).length-texto(b).length});
+   return els[0]||null;
+ }
+ function botaoOriginal(rotulos){
+   var bs=[].slice.call(document.querySelectorAll('button')).filter(function(b){
+     return !b.closest('.thor-popout-1148') && rotulos.indexOf(texto(b))>=0;
+   });
+   return bs[0]||null;
+ }
+ function abrirPopout(){
+   if(document.querySelector('.thor-popout-1148')) return;
+   var ler=botaoOriginal(['▸ Ler a dúvida inteira','Ler a dúvida inteira']);
+   if(ler) ler.click();
+   setTimeout(function(){
+     var caixa=caixaDuvida(); if(!caixa) return;
+     var campoPagina=document.querySelector('textarea');
+     var fundo=document.createElement('div'); fundo.className='thor-popout-1148';
+     fundo.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box';
+     var card=document.createElement('div');
+     card.style.cssText='background:#17122b;color:#fff;border:2px solid #8b5cf6;border-radius:16px;max-width:720px;width:100%;max-height:92vh;overflow:auto;padding:18px;box-sizing:border-box';
+     var titulo=document.createElement('div'); titulo.textContent='🧠 Dúvida do THOR — responde aqui';
+     titulo.style.cssText='font-weight:800;font-size:18px;margin-bottom:10px;text-align:center';
+     var duvida=document.createElement('div'); duvida.textContent=texto(caixa);
+     duvida.style.cssText='background:#241b3a;border:1px solid #8b5cf6;border-radius:12px;padding:14px;line-height:1.55;white-space:pre-wrap';
+     var campo=document.createElement('textarea');
+     campo.placeholder='Explica pra ele o que tu achas dessa jogada...';
+     campo.style.cssText='width:100%;min-height:110px;margin-top:12px;border-radius:12px;border:1px solid #8b5cf6;background:#100c20;color:#fff;padding:12px;box-sizing:border-box;font-size:16px';
+     if(campoPagina){
+       campo.value=campoPagina.value||'';
+       campo.addEventListener('input',function(){
+         campoPagina.value=campo.value;
+         campoPagina.dispatchEvent(new Event('input',{bubbles:true}));
+         campoPagina.dispatchEvent(new Event('change',{bubbles:true}));
+       });
+     }
+     var linha=document.createElement('div');
+     linha.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px';
+     function botao(rotulo,acao,destaque){
+       var b=document.createElement('button'); b.type='button'; b.textContent=rotulo;
+       b.style.cssText='padding:11px 18px;border-radius:999px;border:1px solid #8b5cf6;font-weight:800;cursor:pointer;color:#fff;background:'+(destaque?'#7c3aed':'#241b3a');
+       b.onclick=acao; linha.appendChild(b); return b;
+     }
+     ['Bom','Ruim','Dúvida mesmo'].forEach(function(rotulo){
+       botao(rotulo,function(){var o=botaoOriginal([rotulo]); if(o) o.click();});
+     });
+     botao('Enviar essa jogada',function(){
+       var o=botaoOriginal(['Enviar essa jogada']);
+       fundo.remove(); if(o) o.click();
+     },true);
+     botao('Fechar',function(){fundo.remove();});
+     fundo.addEventListener('click',function(e){if(e.target===fundo) fundo.remove();});
+     card.appendChild(titulo); card.appendChild(duvida); card.appendChild(campo); card.appendChild(linha);
+     fundo.appendChild(card); document.body.appendChild(fundo); campo.focus();
+   },350);
+ }
+ function montarBotaoPopout(){
+   var caixa=caixaDuvida(); if(!caixa) return;
+   if(document.querySelector('.thor-abrir-popout-1148')) return;
+   var b=document.createElement('button'); b.type='button'; b.className='thor-abrir-popout-1148';
+   b.textContent='💬 Abrir popout pra responder vendo a dúvida';
+   b.style.cssText='display:block;margin:10px auto;padding:11px 18px;border-radius:999px;border:1px solid #facc15;background:#241b3a;color:#fff;font-weight:800;cursor:pointer';
+   b.onclick=abrirPopout;
+   caixa.insertAdjacentElement('afterend',b);
+ }
+ function rodar(){ try{limparInbox(); montarBotaoPopout();}catch(e){} }
+ new MutationObserver(rodar).observe(document.documentElement,{childList:true,subtree:true});
+ setInterval(rodar,1000); rodar();
+})();
+</script>
 </body>
 </html>
 <style>/*patch1705 modelos*/
