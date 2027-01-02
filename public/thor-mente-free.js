@@ -1,3 +1,4 @@
+/* Fallback: se /api/thor-livre der 404 (deploy atrasado), tenta a funcao direta. */
 function fetchThorLivre(opts){return fetch('/api/thor-livre',opts).then(function(r){return r.status===404?fetch('/.netlify/functions/thor-livre',opts):r;});}
 /* THOR mente free nas telas (jojos 02/01/2027): tira botao preset e
    coordenada da cara, poe botao da alternativa real + "Nenhuma dessas"
@@ -57,7 +58,7 @@ function fetchThorLivre(opts){return fetch('/api/thor-livre',opts).then(function
       var texto = caixa.querySelector('textarea').value.trim();
       var recibo = caixa.querySelector('.thor-recibo');
       if (!texto) { recibo.textContent = ' Escreve alguma coisa antes.'; return; }
-      fetchThorLivre(, { method: 'POST', headers: { 'content-type': 'application/json' },
+      fetchThorLivre( { method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ modo: 'comentario', sistema: sistema(), texto: texto, cena: cenaDaTela() }) })
         .then(function (r) { return r.json(); })
         .then(function (d) {
@@ -75,7 +76,7 @@ function fetchThorLivre(opts){return fetch('/api/thor-livre',opts).then(function
     pai.querySelectorAll('button').forEach(function (b) {
       if (ehPreset(b.textContent)) b.style.display = 'none';
     });
-    fetchThorLivre(, { method: 'POST', headers: { 'content-type': 'application/json' },
+    fetchThorLivre( { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ modo: sistema(), cena: cenaDaTela() }) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
