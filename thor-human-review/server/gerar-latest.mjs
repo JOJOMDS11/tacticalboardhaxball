@@ -1,21 +1,13 @@
-// gerar-latest.mjs — THOR gera o latest a partir da base do Claude.
-// Causa do bug (01/01/2027): nao existia gerador na VPS (sem timer,
-// sem publicar-lab), entao o latest ficava preso na V31.
-// Uso: node thor-human-review/server/gerar-latest.mjs [versao]
-// Sem versao: pega a maior vNN de public/hbr2-desafio e soma 1 (min 32).
-import {readFileSync,writeFileSync,readdirSync,existsSync} from 'node:fs';
+// gerar-latest.mjs: monta o latest (base exata + camada THOR) e publica no Netlify Blobs.
+// Causa do bug: o site serve o latest do Blobs (lab/latest.json); push no GitHub
+// nao muda o latest, e este gerador so gravava arquivo no repo. Agora publica
+// pelo POST /api/thor-review/lab/publish e confere relendo versions.json.
+// Uso: node thor-human-review/server/gerar-latest.mjs [--so-gerar arquivo.html [versao]]
+import {readFileSync,writeFileSync,existsSync,realpathSync} from 'node:fs';
 import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const raiz=join(dirname(fileURLToPath(import.meta.url)),'..','..');
-const base=readFileSync(join(raiz,'templates/desafio-base.html'),'utf8');
-const atual=readFileSync(join(raiz,'public/hbr2-desafio/latest.html'),'utf8');
-// camada THOR = tudo depois do fim da base no latest atual
-const marca='<script>\n/* THOR cria/desenha de verdade';
-const i=atual.indexOf(marca);
-if(i<0){console.error('ERRO: camada THOR nao achada no latest atual');process.exit(1)}
-const camada=atual.slice(i);
-// edicoes inline da inteligencia (cria/desenha), com prova de cada uma
-const edits=[
+const EDITS=[
  ["const sol=(typeof GEN!=='undefined'&&GEN?.sol?.length)?GEN.sol:solve(s);",
   "const sol=(typeof GEN!=='undefined'&&GEN?.sol?.length)?GEN.sol:((window.thorSolveDesafio?window.thorSolveDesafio(s):null)||solve(s));"],
  ["(li+1)+' '+NM[o.k.i]+' '+(o.k.t==='chute'?'CHUTA':'passa'));});",
@@ -27,39 +19,112 @@ const edits=[
  ["if(feitas<240&&gasto<30000&&!(melhor&&melhor.nota>260*temas.length)){",
   "if(feitas<40&&gasto<30000&&!(melhor&&melhor.nota>260*temas.length)&&!(melhor&&feitas>=6)){"],
 ];
-let html=base;
-for(const [de,para] of edits){
-  const n=html.split(de).length-1;
-  if(n===0){console.error('ERRO: trecho nao achado na base:',de.slice(0,60));process.exit(1)}
-  html=html.split(de).join(para);
-  console.log('edit ok x'+n+':',de.slice(0,50));
+
+EDITS.push(
+ ["     passos:[{passo:1,frames:[],fim:null,\n      resumo:'Feedback do treino '+(treinoAtual||'livre')+': '+texto}]};",
+  "     passos:[]};\n    const cenaF=(typeof s!=='undefined'&&s&&s.a&&s.d&&s.b)?s:GEN.s;\n    const ptF=q=>[q.x,q.y];\n    const frameF={a:cenaF.a.map(ptF),d:cenaF.d.map(ptF),b:ptF(cenaF.b),own:cenaF.own};\n    const tudoF='Feedback do treino '+(treinoAtual||'livre')+': '+texto;\n    for(let iF=0;iF<tudoF.length&&jogada.passos.length<12;iF+=240)\n     jogada.passos.push({passo:jogada.passos.length+1,frames:[frameF],fim:null,resumo:tudoF.slice(iF,iF+240)});"],
+ ["    if(!r.ok)throw new Error('HTTP '+r.status);\n    say('Feedback do treino mandado pro THOR: entra na reflexão das 04:00 e volta no inbox.');",
+  "    if(!r.ok)throw new Error('HTTP '+r.status);\n    const recF=await r.json().catch(()=>({}));\n    if(!recF.receipt?.confirmed)throw new Error('sem recibo do servidor');\n    say('Guardado em Modelos > Meus replays salvos. Ainda não foi pro THOR.');"],
+ ["    dificuldadeAzul:'normal',passos:[{passo:1,frames:[],fim:null,\n     resumo:texto+' | '+memoria().resumo}]};",
+  "    dificuldadeAzul:'normal',passos:[]};\n   const cenaP=(typeof s!=='undefined'&&s&&s.a&&s.d&&s.b)?s:GEN.s;\n   const ptP=q=>[q.x,q.y];\n   const frameP={a:cenaP.a.map(ptP),d:cenaP.d.map(ptP),b:ptP(cenaP.b),own:cenaP.own};\n   const tudoP=texto+' | '+memoria().resumo;\n   for(let iP=0;iP<tudoP.length&&jogada.passos.length<12;iP+=240)\n    jogada.passos.push({passo:jogada.passos.length+1,frames:[frameP],fim:null,resumo:tudoP.slice(iP,iP+240)});"],
+ ["   if(!r.ok)throw new Error('HTTP '+r.status);\n   return 'Guardado: entra na reflexão das 04:00 e volta no inbox.';",
+  "   if(!r.ok)throw new Error('HTTP '+r.status);\n   const recP=await r.json().catch(()=>({}));\n   if(!recP.receipt?.confirmed)throw new Error('sem recibo do servidor');\n   return 'Guardado em Modelos > Meus replays salvos. Ainda não foi pro THOR.';"]
+);
+
+export const hojeSP=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
+
+export function montarLatest(base,versao,data=hojeSP()){
+  const camada=readFileSync(join(raiz,'templates/camada-thor.html'),'utf8');
+  let html=base;
+  for(const [de,para] of EDITS){
+    if(!html.includes(de))throw new Error('trecho nao achado na base: '+de.slice(0,60));
+    html=html.split(de).join(para);
+  }
+  if(html.includes('frames:[],fim:null'))throw new Error('ainda tem frames:[] na base (comentario daria HTTP 400)');
+  const titulo=`THOR latest v${versao} · JOJO Haxball`;
+  html=html.replace(/<title>[^<]*<\/title>/,`<title>${titulo}</title>`);
+  if(!html.endsWith('\n'))html+='\n';
+  html+=camada+`\n<!-- latest v${versao} ${data} -->\n<script>window.THOR_LATEST_VERSAO=${versao};document.title='${titulo}';</script>\n`;
+  for(const m of ['pedeCriar1940','desenha o que tu faria','thorSolveDesafio','patch2209','claude-latest-fixo','dif-estrelas','avaliar-1a5-jojos'])
+    if(!html.includes(m))throw new Error('marcador faltando: '+m);
+  return html;
 }
-if(!html.endsWith('\n'))html+='\n';
-// versao
-let v=parseInt(process.argv[2]||'0',10);
-if(!v){
-  const vs=readdirSync(join(raiz,'public/hbr2-desafio'))
-    .map(f=>(f.match(/-v(\d+)\.html$/)||[])[1]).filter(Boolean).map(Number);
-  v=Math.max(31,...vs)+1;
+
+function ambiente(){
+  const env={};
+  for(const f of ['/etc/default/jojo-hbr2-model-cycle','/etc/default/jojo-thor-daily-challenge','/opt/jojo-hbr2-agent/thor-schedule.env']){
+    try{for(const l of readFileSync(f,'utf8').split(/\r?\n/)){
+      const m=l.match(/^\s*(?:export\s+)?([A-Z0-9_]+)\s*=\s*(.*)$/);
+      if(m){const v=m[2].trim().replace(/^(['"])(.*)\1$/,'$2').trim();if(v)(env[m[1]]||=[]).push(v);}
+    }}catch{}
+  }
+  for(const [k,v] of Object.entries(process.env))if(v)(env[k]||=[]).unshift(v);
+  return env;
 }
-const hoje=new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
-const nome=`${hoje}-v${v}.html`;
-const selo=`\n<!-- THOR gerou latest v${v} em ${hoje} a partir de templates/desafio-base.html (Claude exato) + camada THOR -->\n<script>window.THOR_LATEST_VERSAO=${v};document.title='THOR latest v${v} · JOJO Haxball';</script>\n`;
-const gerado=html+camada+selo;
-// provas antes de gravar
-for(const m of ['thorSolveDesafio','THOR, cria essa jogada','Voltar para Modelos','patch2209'])
-  if(!gerado.includes(m)){console.error('ERRO: marcador faltando',m);process.exit(1)}
-if(gerado.includes('thorToggle2010')&&!gerado.includes('patch2209css')){console.error('ERRO toggle');process.exit(1)}
-writeFileSync(join(raiz,'public/hbr2-desafio',nome),gerado);
-writeFileSync(join(raiz,'public/hbr2-desafio/latest.html'),gerado);
-// versions.json: mescla com o existente, latest aponta pra v nova
-const vp=join(raiz,'public/hbr2-desafio/versions.json');
-let reg={versions:[]};
-if(existsSync(vp)){try{reg=JSON.parse(readFileSync(vp,'utf8'))}catch(_){}}
-if(!Array.isArray(reg.versions))reg.versions=[];
-reg.versions=reg.versions.filter(x=>x&&x.version!==v);
-reg.versions.push({version:v,file:nome,date:hoje,base:'templates/desafio-base.html'});
-reg.versions.sort((a,b)=>a.version-b.version);
-reg.latest={version:v,file:nome,url:'/hbr2-desafio/latest.html'};
-writeFileSync(vp,JSON.stringify(reg,null,1)+'\n');
-console.log(`GERADO v${v}: public/hbr2-desafio/${nome} + latest.html + versions.json (${gerado.length} bytes)`);
+export function baseSite(){
+  const e=ambiente();
+  return String((e.THOR_REVIEW_API_URL||e.THOR_API_BASE||e.HBR2_SITE_URL||['https://haxballboard.netlify.app'])[0])
+    .replace(/\/+$/,'').replace(/(\/api\/thor-review)+$/i,'');
+}
+async function lerVersoes(base){
+  const r=await fetch(base+'/hbr2-desafio/versions.json',{cache:'no-store',signal:AbortSignal.timeout(20000)});
+  if(!r.ok)throw new Error('versions.json HTTP '+r.status);
+  const j=await r.json();
+  if(j.fonte==='fallback-vazio')throw new Error('Blobs nao respondeu a lista de versoes; nao vou chutar o numero');
+  return j;
+}
+export async function proximaVersao(base=baseSite()){
+  const j=await lerVersoes(base);
+  return Math.max(31,Number(j.latest?.version)||0,...(j.items||[]).map(i=>Number(i.version)||0))+1;
+}
+export async function publicar({html,versao,data=hojeSP(),modelId='gerar-latest',summary={},report='',items=[]},base=baseSite()){
+  const e=ambiente();
+  const senhas=[...new Set(['THOR_REVIEW_PASSWORD_1','THOR_OWNER_PASSWORD','THOR_ADMIN_PASSWORD','THOR_REVIEW_OWNER_PASSWORD'].flatMap(k=>e[k]||[]))];
+  if(!senhas.length)throw new Error('senha de adm nao achada no ambiente da VPS');
+  let login;
+  for(const password of senhas){
+    login=await fetch(base+'/api/thor-review/login',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({slot:'1',password}),signal:AbortSignal.timeout(20000)});
+    if(login.ok||login.status!==401)break;
+  }
+  if(!login.ok)throw new Error('login adm HTTP '+login.status);
+  const Cookie=(login.headers.get('set-cookie')||'').split(';')[0];
+  const r=await fetch(base+'/api/thor-review/lab/publish',{method:'POST',headers:{'Content-Type':'application/json',Cookie},
+    body:JSON.stringify({date:data,version:versao,modelId,html,summary,report,items}),signal:AbortSignal.timeout(60000)});
+  const out=await r.json().catch(()=>({}));
+  if(!r.ok||!out.ok)throw new Error('publicar HTTP '+r.status+' '+(out.error||''));
+  const j=await lerVersoes(base);
+  const pag=await fetch(base+'/hbr2-desafio/latest.html',{headers:{Cookie},cache:'no-store',signal:AbortSignal.timeout(30000)});
+  const txt=await pag.text();
+  if(Number(j.latest?.version)!==versao||!txt.includes(`THOR_LATEST_VERSAO=${versao};`))
+    throw new Error(`publicou, mas o site ainda mostra v${j.latest?.version} (latest.html HTTP ${pag.status})`);
+  return {published:true,via:'site-blobs',version:versao,bytes:Buffer.byteLength(html)};
+}
+
+async function main(){
+  const baseHtml=readFileSync(join(raiz,'templates/desafio-base.html'),'utf8');
+  const i=process.argv.indexOf('--so-gerar');
+  if(i>0){writeFileSync(process.argv[i+1],montarLatest(baseHtml,Number(process.argv[i+2])||32));return;}
+  const data=hojeSP();
+  const versao=await proximaVersao();
+  const html=montarLatest(baseHtml,versao,data);
+  const r=await publicar({html,versao,data});
+  // espelha no repo (o site le do Blobs; o repo e so historico)
+  try{
+    const dir=join(raiz,'public/hbr2-desafio');
+    writeFileSync(join(dir,`${data}-v${versao}.html`),html);
+    writeFileSync(join(dir,'latest.html'),html);
+    const vp=join(dir,'versions.json');
+    let reg={schemaVersion:1,items:[]};
+    if(existsSync(vp)){try{reg=JSON.parse(readFileSync(vp,'utf8'))}catch{}}
+    if(!Array.isArray(reg.items))reg.items=[];
+    reg.items=reg.items.filter(x=>Number(x?.version)!==versao);
+    const entry={version:versao,date:data,modelId:'gerar-latest',path:`public/hbr2-desafio/${data}-v${versao}.html`};
+    reg.items.push(entry);reg.items.sort((a,b)=>a.version-b.version);
+    reg.latest=entry;
+    writeFileSync(vp,JSON.stringify(reg,null,1)+'\n');
+  }catch(e){console.error('aviso: publicou no Blobs, espelho no repo falhou:',e.message)}
+  console.log(`RESUMO-PY: PUBLICADO v${r.version} | ${new Date().toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'})} SP | ${r.bytes} bytes | conferido no site`);
+}
+if(process.argv[1]&&realpathSync(process.argv[1])===realpathSync(fileURLToPath(import.meta.url)))
+  main().catch(e=>{console.error('RESUMO-PY: FALHOU -',e.message);process.exit(1)});

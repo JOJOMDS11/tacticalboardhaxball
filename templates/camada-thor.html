@@ -1,0 +1,173 @@
+<script>
+/* THOR cria/desenha de verdade (jojos 01/01/2027 21:35): busca
+   deterministica passe+chute contra o azul, teto 2,5s. O solve
+   aleatorio antigo nao achava gol (0/20) e o cria caia no fallback
+   sem solucao, ai o desenha nao tinha plano. Sem mexer em layout. */
+(function(){
+ if(window.thorSolveDesafio)return;
+ window.thorSolveDesafio=function(s0){
+  const t0=Date.now(),ys=[-65,-35,0,35,65];
+  try{
+   if(ys.some(y=>sim(copia(s0),{mv:[null,null,null],k:{i:0,t:'chute',x:550,y}},true).ev.end=='gol'))return null;
+   const spots=[];for(const x of[380,440,320])for(const y of[-90,90,0,-160,160])spots.push({x,y});
+   for(const j of[1,2].sort((a,b)=>s0.a[b].x-s0.a[a].x))for(const sp of spots){
+    const o={junto:true,mv:[null,null,null],k:{i:0,t:'passe',x:sp.x,y:sp.y},f:{i:j,t:'chute',x:550,y:0},to:j};
+    o.mv[j]=sp;
+    for(const y of(sp.y>=0?[35,65,0,-35,-65]:[-35,-65,0,35,65])){o.f.y=y;
+     if(Date.now()-t0>2500)return null;
+     if(sim(copia(s0),copia(o),true).ev.end=='gol')return[o];}}
+  }catch(_){}
+  return null;};
+})();
+</script>
+<style id="design2149">
+/* design2149: arruma pagina cagada — topo em fileiras sem sobrepor,
+   painel THOR em trilho proprio, campo/comandos dentro da coluna.
+   So CSS; cria/desenha/GK intactos. */
+html body:not(.casa){padding:104px 8px 8px!important;overflow-x:hidden!important;box-sizing:border-box!important}
+html body.lab2000:not(.casa){padding-right:322px!important}
+html body:not(.casa) #layoutLab2000#layoutLab2000{display:block!important;width:100%!important;max-width:1500px!important;margin:0 auto!important}
+html body.lab2000:not(.casa) #layoutLab2000#layoutLab2000{max-width:none!important}
+html body:not(.casa) #palco2000#palco2000{width:100%!important;max-width:1500px!important;margin:0 auto!important}
+html body.lab2000:not(.casa) #palco2000#palco2000{max-width:none!important}
+/* fileira 1: bandeiras + HUD + Pix/perfil, sem cobrir nada */
+html body:not(.casa) #aud100-etapaRow#aud100-etapaRow{position:fixed!important;top:8px!important;left:8px!important;right:8px!important;z-index:70!important;
+ display:flex!important;align-items:center!important;gap:8px!important;margin:0!important;width:auto!important}
+html body.lab2000:not(.casa) #aud100-etapaRow#aud100-etapaRow{right:322px!important}
+html body:not(.casa) #jojoLanguageBar#jojoLanguageBar{position:static!important;transform:none!important;flex:0 0 auto!important;
+ display:flex!important;gap:4px!important;margin:0!important;width:auto!important;background:transparent!important}
+html body:not(.casa) #jojoLanguageBar#jojoLanguageBar .jojo-language-choice{min-width:52px!important;padding:8px 6px!important;font-size:13px!important}
+html body:not(.casa) #hud2255#hud2255{position:static!important;flex:1 1 auto!important;min-width:0!important;width:auto!important;margin:0!important;
+ display:flex!important;flex-wrap:nowrap!important;gap:6px!important}
+html body:not(.casa) #hud2255#hud2255>*{flex:1 1 0!important;min-width:0!important;padding:10px 4px!important;font-size:15px!important;white-space:nowrap!important;overflow:hidden!important}
+html body:not(.casa) .aud62-doar.aud62-doar.aud62-doar{position:fixed!important;top:8px!important;right:8px!important;z-index:71!important;
+ display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:6px!important;width:286px!important;margin:0!important}
+html body.lab2000:not(.casa) .aud62-doar.aud62-doar.aud62-doar{right:322px!important}
+html body:not(.casa) .aud62-doar.aud62-doar.aud62-doar button,html body:not(.casa) .aud62-doar.aud62-doar.aud62-doar a{padding:9px 12px!important;font-size:14px!important;min-height:40px!important}
+html body:not(.casa) #contaBtn#contaBtn{flex:1 1 100%!important;min-height:36px!important}
+/* reserva espaco pro Pix/perfil na fileira 1 */
+html body:not(.casa) #aud100-etapaRow#aud100-etapaRow{padding-right:294px!important;box-sizing:border-box!important}
+/* fileira 2: treinos + esperar/forca */
+html body:not(.casa) #treinoTopo1905#treinoTopo1905{position:fixed!important;top:100px!important;left:8px!important;z-index:69!important;
+ display:flex!important;align-items:center!important;gap:5px!important;flex-wrap:nowrap!important;margin:0!important;width:auto!important;
+ background:#17111f!important;border:2px solid #3d2b4c!important;border-radius:12px!important;padding:5px 8px!important;box-sizing:border-box!important}
+html body:not(.casa) #treinoTopo1905#treinoTopo1905 button{padding:7px 9px!important;font-size:13px!important;white-space:nowrap!important}
+html body:not(.casa) #passWaitRow#passWaitRow{position:fixed!important;top:100px!important;left:812px!important;right:8px!important;z-index:69!important;
+ display:flex!important;align-items:center!important;gap:10px!important;margin:0!important;width:auto!important;max-width:none!important;
+ min-height:44px!important;padding:6px 12px!important;box-sizing:border-box!important}
+html body.lab2000:not(.casa) #passWaitRow#passWaitRow{right:322px!important}
+html body:not(.casa){padding-top:152px!important}
+/* comandos colados ao campo, largura da coluna */
+html body:not(.casa) #aud31-stage#aud31-stage#aud31-stage{width:100%!important;max-width:1500px!important;margin:0 auto!important;
+ display:grid!important;grid-template-columns:176px minmax(0,1fr)!important;grid-template-rows:auto auto!important;gap:8px!important}
+html body.lab2000:not(.casa) #aud31-stage#aud31-stage#aud31-stage{max-width:none!important}
+html body:not(.casa) #aud34-cmds#aud34-cmds#aud34-cmds{grid-column:1/span 2!important;grid-row:1!important;width:100%!important;max-width:none!important;box-sizing:border-box!important;margin:0!important}
+html body:not(.casa) #aud41-jogadores#aud41-jogadores{grid-column:1!important;grid-row:2!important;width:176px!important;align-self:stretch!important;max-height:none!important;overflow:visible!important}
+html body:not(.casa) #aud31-stage#aud31-stage#aud31-stage>canvas#c#c#c#c{grid-column:2!important;grid-row:2!important;justify-self:center!important;
+ width:min(100%,calc((100dvh - 330px)*2.2222))!important;min-width:0!important;height:auto!important;margin:0 auto!important}
+html body:not(.casa) #howToPlayButton#howToPlayButton{position:static!important;transform:none!important;width:100%!important;max-width:100%!important;
+ height:auto!important;min-height:92px!important;font-size:21px!important;white-space:normal!important;margin:8px 0 0!important}
+/* painel THOR: trilho proprio a direita, nunca sobre campo/comandos */
+html body.lab2000:not(.casa) #thorLateral2000#thorLateral2000{position:fixed!important;top:8px!important;right:8px!important;width:302px!important;max-width:302px!important;
+ height:calc(100dvh - 16px)!important;max-height:calc(100dvh - 16px)!important;overflow-y:auto!important;overflow-x:hidden!important;
+ z-index:72!important;box-sizing:border-box!important;margin:0!important}
+html body.lab2000.painelThorFechado:not(.casa){padding-right:8px!important}
+html body.lab2000.painelThorFechado:not(.casa) #aud100-etapaRow#aud100-etapaRow,html body.lab2000.painelThorFechado:not(.casa) #passWaitRow#passWaitRow{right:8px!important}
+html body.lab2000.painelThorFechado:not(.casa) .aud62-doar.aud62-doar.aud62-doar{right:8px!important}
+@media(max-width:1250px){
+ html body:not(.casa) #treinoTopo1905#treinoTopo1905{display:none!important}
+ html body:not(.casa) #passWaitRow#passWaitRow{left:8px!important}
+ html body:not(.casa) #aud100-etapaRow#aud100-etapaRow{padding-right:0!important}
+ html body:not(.casa) .aud62-doar.aud62-doar.aud62-doar{display:none!important}
+}
+@media(max-width:900px){
+ html body.lab2000:not(.casa){padding-right:8px!important}
+ html body.lab2000:not(.casa) #thorLateral2000#thorLateral2000{position:static!important;width:100%!important;max-width:none!important;height:auto!important;max-height:60dvh!important;margin-top:10px!important}
+ html body:not(.casa) #aud31-stage#aud31-stage#aud31-stage{grid-template-columns:118px minmax(0,1fr)!important}
+ html body:not(.casa) #aud41-jogadores#aud41-jogadores{width:118px!important}
+ html body:not(.casa) #hud2255#hud2255>*{font-size:12px!important}
+}
+</style>
+<style id="design2149b">
+html body:not(.casa) #aud31-stage#aud31-stage#aud31-stage{grid-template-rows:auto auto auto!important}
+html body:not(.casa) #aud34-cmds#aud34-cmds#aud34-cmds{grid-area:1/1/2/3!important}
+html body:not(.casa) #aud41-jogadores#aud41-jogadores#aud41-jogadores{grid-area:2/1/3/2!important}
+html body:not(.casa) #aud31-stage#aud31-stage#aud31-stage>canvas#c#c#c#c{grid-area:2/2/3/3!important;max-width:100%!important}
+html body:not(.casa) #aud31-stage#aud31-stage#aud31-stage #jjf#jjf#jjf{grid-area:3/1/4/3!important;width:auto!important;height:auto!important;min-height:44px!important}
+</style>
+<style id="design2149c">
+html body:not(.casa) .aud62-doar.aud62-doar.aud62-doar #contaBtn#contaBtn#contaBtn{position:static!important;flex:1 1 100%!important;width:100%!important;margin:0!important}
+html body:not(.casa) #passWaitRow#passWaitRow#passWaitRow{font-size:13px!important}
+html body:not(.casa) #passWaitRow#passWaitRow#passWaitRow small{display:none!important}
+</style>
+<style id="design2149d">
+html body:not(.lab2000):not(.casa) #passWaitRow#passWaitRow#passWaitRow{left:8px!important}
+@media(max-width:1500px){
+ html body:not(.casa) #treinoTopo1905#treinoTopo1905#treinoTopo1905{display:none!important}
+ html body.lab2000:not(.casa) #passWaitRow#passWaitRow#passWaitRow{left:8px!important}
+}
+</style>
+<style id="design2149e">
+@media(max-width:1500px){
+ html body:not(.casa) #jojoLanguageBar#jojoLanguageBar#jojoLanguageBar .jojo-language-choice{min-width:40px!important;padding:6px 3px!important;font-size:11px!important}
+ html body:not(.casa) .aud62-doar.aud62-doar.aud62-doar{width:240px!important}
+ html body:not(.casa) #aud100-etapaRow#aud100-etapaRow#aud100-etapaRow{padding-right:248px!important}
+ html body:not(.casa) #hud2255#hud2255#hud2255>*{font-size:13px!important}
+}
+</style>
+<style id="design2149f">
+@media(max-width:1500px){
+ html body:not(.casa) .aud62-doar.aud62-doar.aud62-doar button,html body:not(.casa) .aud62-doar.aud62-doar.aud62-doar a{flex:1 1 0!important;padding:8px 4px!important;font-size:12px!important;white-space:nowrap!important}
+}
+</style>
+
+<!-- patch2209 jojos: sem abrir/fechar THOR, sem Quadro/Replays/Desafio no topo,
+     so Voltar para Modelos. Painel THOR sempre aberto: criar jogada fica. -->
+<style id="patch2209css">
+#thorToggle2010,#navTopo1835{display:none!important}
+body.lab2000 #layoutLab2000{grid-template-columns:minmax(0,1fr) 340px!important}
+body.lab2000 #thorLateral2000{display:block!important}
+#voltarModelos2209{display:inline-flex;align-items:center;gap:8px;margin:10px 12px 0;
+ padding:10px 16px;background:#372464;color:#fff;border:2px solid #a078ff;
+ border-radius:12px;font-weight:900;text-decoration:none;font-size:15px}
+#voltarModelos2209:hover{background:#4c2f8a}
+@media(max-width:980px){body.lab2000 #layoutLab2000{grid-template-columns:1fr!important}}
+</style>
+<script>
+// patch2209: limpa topo e toggle sem tocar layout/campo/GK/cria-desenha
+(()=>{const limpa=()=>{
+  document.getElementById('thorToggle2010')?.remove();
+  document.getElementById('navTopo1835')?.remove();
+  document.body.classList.remove('painelThorFechado');
+  try{localStorage.removeItem('jojoPainelThor2010')}catch(_){}
+  const lado=document.getElementById('thorLateral2000');
+  if(lado)lado.hidden=false;
+  if(!document.getElementById('voltarModelos2209')){
+   const a=document.createElement('a');a.id='voltarModelos2209';
+   a.href='/modelos';a.textContent='← Voltar para Modelos';
+   document.body.prepend(a);}
+ };
+ limpa();
+ new MutationObserver(limpa).observe(document.body,{childList:true});
+ let n=0;const iv=setInterval(()=>{limpa();if(++n>20)clearInterval(iv)},500);
+})();
+</script>
+<style id="claude-latest-fixo">
+/* THOR sempre aberto, sem botao de abrir/fechar */
+#thorPainelToggle,#thorToggle2010{display:none!important}
+body.lab2000 #thorLateral2000,body.lab2000.painelThorFechado #thorLateral2000{display:block!important}
+/* contadores do topo sem cortar "Vidas" */
+html body:not(.casa) #hud2255#hud2255#hud2255>*{font-size:clamp(11px,0.82vw,15px)!important;padding-left:2px!important;padding-right:2px!important}
+html body:not(.casa) #hud2255#hud2255#hud2255>:nth-child(2){flex:0 0 auto!important;padding:8px 8px!important;overflow:visible!important}
+html body:not(.casa) #hud2255#hud2255#hud2255>:nth-child(2) *{font-size:clamp(11px,0.82vw,15px)!important;letter-spacing:0!important}
+/* barra esperar/forca cabe depois dos treinos */
+html body:not(.casa) #passWaitRow#passWaitRow#passWaitRow{justify-content:flex-start!important;gap:6px!important;overflow:hidden!important}
+html body:not(.casa) #passWaitRow#passWaitRow#passWaitRow>*{flex:0 0 auto!important;min-width:0!important;white-space:nowrap!important}
+html body:not(.casa) #passWaitRow#passWaitRow#passWaitRow input[type=range]{flex:1 1 30px!important;width:30px!important}
+@media(max-width:1760px) and (min-width:1501px){
+ html body:not(.casa) #treinoTopo1905#treinoTopo1905#treinoTopo1905 button{padding:6px 5px!important;font-size:12px!important}
+ html body:not(.casa) #passWaitRow#passWaitRow#passWaitRow{left:690px!important;font-size:12px!important}
+}
+@media(max-width:1500px){html body:not(.casa) #hud2255#hud2255#hud2255>*{font-size:10px!important}html body:not(.casa) #hud2255#hud2255#hud2255>:nth-child(2) *{font-size:10px!important}}
+</style>
+<style id="claude-latest-1366">@media(max-width:1500px){html body:not(.casa) #hud2255#hud2255#hud2255>*{white-space:normal!important;line-height:1.2!important;overflow:visible!important}}</style>

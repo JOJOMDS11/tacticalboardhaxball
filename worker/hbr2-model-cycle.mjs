@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { montarLatest, proximaVersao, publicar } from '../thor-human-review/server/gerar-latest.mjs';
 
 export const HBR2_MODEL_SCHEMA = 'hbr2-tactical-model-v1';
 const ROOT = path.resolve(process.env.HBR2_AGENT_DATA_DIR || '/var/lib/jojo-hbr2-agent');
@@ -1307,13 +1308,19 @@ async function publishDailyCandidateHtml(date, candidate) {
   const entry = versionState.entry;
   index.items = nextIndex.items;
   entry.summary = dailySummary;
-  const html = buildDailyCandidateHtml(template, candidate, Number(entry.version), HTML_API_BASE, dailySummary, base);
+  // latest = mesmo gerador do gerar-latest (base exata + camada THOR), numeracao unica com o Blobs
+  try { entry.version = await proximaVersao(); } catch { entry.version = Math.max(32, Number(entry.version) || 0); }
+  entry.date = candidate.date;
+  entry.path = 'public/hbr2-desafio/' + entry.date + '-v' + entry.version + '.html';
+  const html = montarLatest(template, Number(entry.version), entry.date);
   const localHtml = path.join(folder, 'desafio-v' + entry.version + '.html');
   await fs.writeFile(localHtml, html, { mode: 0o640 });
   await writeJsonAtomic(path.join(folder, 'html-candidato.json'), { ...entry, status: 'candidate', privateLab: true, publicSiteChanged: false, approvalGate: 'jojos_manual_only', baseSource: base.source, baseSha256: base.sha256, previousVersion: Math.max(0, Number(entry.version) - 1), changes: [...THOR_LAB_CHANGES], approvalEligible: candidate.approvalEligible === true, originalReplaced: false, localPath: localHtml });
   await writeJsonAtomic(indexPath, index);
   const publicIndex = { schemaVersion: 1, latest: entry, items: index.items.slice().sort((a, b) => a.version - b.version) };
-  const sitePub = await publicarLabSite(entry, html, report, index.items);
+  const sitePub = await publicar({ html, report, versao: Number(entry.version), data: entry.date,
+    modelId: entry.modelId, summary: entry.summary || {}, items: index.items })
+    .catch(e => ({ published: false, via: 'site-blobs', reason: e.message }));
   results.push(sitePub);
   if (GITHUB_TOKEN) {
     results.push(await githubRequest('PUT', entry.path, html));

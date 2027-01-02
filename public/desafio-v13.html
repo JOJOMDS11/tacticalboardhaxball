@@ -7712,3 +7712,26 @@ window.addEventListener('keydown',e=>{if((e.key!=='r'&&e.key!=='R')||e.ctrlKey||
   n?.parentElement.querySelector('.order-select')?.click()});
 })();
 </script>
+
+<script>// avaliar-1a5-jojos: garante as 5 estrelas no fim (desafio e latest), sem mudar o resto
+(()=>{if(window.__avaliar1a5)return;window.__avaliar1a5=1;
+ function injeta(){const win=document.getElementById('win'),wt=document.getElementById('wt');
+  if(!win||!wt||win.style.display!=='grid'||!wt.textContent.trim())return;
+  if(wt.querySelector('.dif-estrelas'))return;
+  const box=document.createElement('div');box.className='dif-estrelas';
+  box.style.cssText='margin:12px 0 2px;text-align:center';
+  const lab=document.createElement('div');lab.textContent='O que achou da dificuldade?';
+  lab.style.cssText='font-weight:800;margin-bottom:6px';box.append(lab);
+  const row=document.createElement('div');row.style.cssText='display:flex;gap:6px;justify-content:center';
+  for(let i=1;i<=5;i++){const b=document.createElement('button');b.type='button';b.textContent='★';b.dataset.n=i;
+   b.setAttribute('aria-label',i+' de 5 estrelas');
+   b.style.cssText='font-size:30px;line-height:1;background:none;border:0;cursor:pointer;color:#5b5470;padding:2px';
+   b.onclick=async()=>{row.querySelectorAll('button').forEach(x=>x.style.color=+x.dataset.n<=i?'#ffd34d':'#5b5470');
+    lab.textContent='Obrigado pela avaliação!';
+    try{await fetch('/api/thor-review/dificuldade',{method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({stars:i,nome:(()=>{try{return JSON.parse(localStorage.getItem('jojo.challenge.identity.v1')||'null')?.nickname||'visitante'}catch(_){return 'visitante'}})(),contexto:location.pathname.includes('hbr2-desafio')?'laboratorio':'desafio-publico',desafioId:(window.desafioIdAtual?window.desafioIdAtual():null)})})}catch(_){}};
+   row.append(b)}
+  box.append(row);wt.append(box)}
+ new MutationObserver(injeta).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});
+ setInterval(injeta,500);injeta()})();
+</script>
