@@ -4406,7 +4406,7 @@ export function createHandler({ store: storeRaw, env }) {
           opinioesEspecificas: especificas.opinioes,
           memoriasPuxadas: especificas.memoriasPuxadas,
           regraOpiniao: especificas.regra,
-          diaryLines: [...new Set(paragrafos.map(humanizaLinhaDiario))] };
+          diaryLines: (() => { const ls = [...new Set(paragrafos.map(humanizaLinhaDiario))].map(l => String(l).replace(/\b(?:infinito|dia)-[a-z0-9]{5,}\b/gi, 'esse desafio')); const pri = ls.filter(l => /acho|concordo|discordo|dúvida|incomoda|aprendi|levo|amanhã|merda|fácil demais/i.test(l)); return [...new Set([...pri, ...ls])].slice(0, 6); })() };
         const qualidade = diaryQuality(reflexao, prevDiaries);
         const diary = { date, qualidade, schedule: THOR_SCHEDULE.diarioReflexao +
             ' America/Sao_Paulo',
@@ -7074,23 +7074,46 @@ export function createHandler({ store: storeRaw, env }) {
         if (dificuldadeNovas.length) {
           const piores = dificuldadePorDesafio.filter(d => d.media <= 2.5);
           const melhores = dificuldadePorDesafio.filter(d => d.media >= 4);
-          diarioNovo.paragrafos.push(
-            'Puxei ' + dificuldadeNovas.length + ' nota(s) de dificuldade ' +
-            'por ID de desafio: ' + dificuldadePorDesafio.slice(0, 5).map(d =>
-              d.desafioId + ' média ' + d.media.toFixed(1).replace('.', ',') +
-              '/5 em ' + d.total + ' nota(s)').join('; ') + '. ' +
-            (piores.length
-              ? 'Desafio com média baixa é recado, não azar: ' +
-                piores.map(d => d.desafioId).join(', ') +
-                ' ficou fácil demais ou injusto, e eu levo isso pra ' +
-                'calibrar o próximo cenário. '
-              : '') +
-            (melhores.length
-              ? 'E ' + melhores.map(d => d.desafioId).join(', ') +
-                ' acertou a mão na dificuldade. '
-              : '') +
-            'Nota de dificuldade não treina a rede; ela calibra o ' +
-            'desafio que eu gero.');
+          diarioNovo.paragrafos.push( // fix1145-diario-melhor
+            piores.length
+              ? `Teve ${piores.length} desafio(s) que ficaram uma merda: fácil demais ou injusto. Não vou listar código nenhum; levo isso pra calibrar o próximo e deixar ele difícil de verdade, mas justo.`
+              : 'Os desafios de hoje não ficaram fáceis demais nem injustos. Segue o jogo: difícil, mas justo.');
+        }
+        // fix1145-diario-melhor: curto sem ID, mas opiniao/duvida/aprendizado ficam.
+        {
+          const limpaDiario = p => {
+            let t = String(p)
+              .replace(/\b(?:infinito|dia)-[a-z0-9]{5,}\b/gi, 'esse desafio')
+              .replace(/\bID\s*[:#]?\s*[a-z0-9-]{5,}\b/gi, '')
+              .replace(/\s+/g, ' ').trim();
+            if (t.length > 650) {
+              const corte = t.slice(0, 650);
+              const fim = Math.max(corte.lastIndexOf('. '), corte.lastIndexOf('! '), corte.lastIndexOf('? '));
+              t = (fim > 280 ? corte.slice(0, fim + 1) : corte.trim() + '...').trim();
+            }
+            return t;
+          };
+          const todos = diarioNovo.paragrafos.map(limpaDiario).filter(Boolean);
+          const usados = new Set();
+          const pega = re => {
+            const achado = todos.find(p => !usados.has(p) && re.test(p));
+            if (achado) usados.add(achado);
+            return achado;
+          };
+          const escolhidos = [
+            todos[0],
+            pega(/eu acho|concordo|discordo|defenderia|leitura minha|minha opinião|ponto cego/i),
+            pega(/dúvida|incomoda|não sei|pulga|brigo comigo|ainda confundo|medo de julgar/i),
+            pega(/aprendi|levo pra|amanhã|calibrar|me ensina|transcendi|mudou minha/i),
+            pega(/avaliador|jojos|kun|thigas|viooo|jpz/i),
+            pega(/merda|fácil demais|injusto|desafio/i),
+          ].filter(Boolean);
+          if (todos[0]) usados.add(todos[0]);
+          for (const p of todos) {
+            if (escolhidos.length >= 5) break;
+            if (!usados.has(p)) { escolhidos.push(p); usados.add(p); }
+          }
+          diarioNovo.paragrafos = [...new Set(escolhidos)].slice(0, 5);
         }
         const diarySections = [{ title: 'O que absorvi e o que eu acho',
           lines: diarioNovo.paragrafos }];
