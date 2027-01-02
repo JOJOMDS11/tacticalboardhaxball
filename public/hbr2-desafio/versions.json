@@ -1,10 +1,10 @@
 {
  "schemaVersion": 1,
  "latest": {
-  "version": 35,
+  "version": 36,
   "date": "2027-01-02",
   "modelId": "gerar-latest",
-  "path": "public/hbr2-desafio/2027-01-02-v35.html"
+  "path": "public/hbr2-desafio/2027-01-02-v36.html"
  },
  "items": [
   {
@@ -10100,6 +10100,12 @@
    "date": "2027-01-02",
    "modelId": "gerar-latest",
    "path": "public/hbr2-desafio/2027-01-02-v35.html"
+  },
+  {
+   "version": 36,
+   "date": "2027-01-02",
+   "modelId": "gerar-latest",
+   "path": "public/hbr2-desafio/2027-01-02-v36.html"
   }
  ],
  "versions": [
