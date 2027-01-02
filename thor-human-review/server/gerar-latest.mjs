@@ -66,8 +66,22 @@ export function baseSite(){
   return String((e.THOR_REVIEW_API_URL||e.THOR_API_BASE||e.HBR2_SITE_URL||['https://haxballboard.netlify.app'])[0])
     .replace(/\/+$/,'').replace(/(\/api\/thor-review)+$/i,'');
 }
+
+// fix0007: Netlify frio/VPS lenta estourava AbortSignal.timeout (20-60s) e o
+// latest ficava na versao velha. Retry com timeout maior; se o publish der
+// timeout, confere versions.json antes de repetir (pode ter publicado).
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+async function fetchRetry(url,opts={},ms=30000,tent=3){
+  let erro;
+  for(let i=1;i<=tent;i++){
+    try{return await fetch(url,{...opts,signal:AbortSignal.timeout(ms)});}
+    catch(e){erro=e;console.error(`aviso: fetch tentativa ${i}/${tent} falhou (${e.message}), tentando de novo`);if(i<tent)await espera(3000*i);}
+  }
+  throw erro;
+}
+
 async function lerVersoes(base){
-  const r=await fetch(base+'/hbr2-desafio/versions.json',{cache:'no-store',signal:AbortSignal.timeout(20000)});
+  const r=await fetchRetry(base+'/hbr2-desafio/versions.json',{cache:'no-store'},30000,3);
   if(!r.ok)throw new Error('versions.json HTTP '+r.status);
   const j=await r.json();
   if(j.fonte==='fallback-vazio')throw new Error('Blobs nao respondeu a lista de versoes; nao vou chutar o numero');
@@ -83,18 +97,29 @@ export async function publicar({html,versao,data=hojeSP(),modelId='gerar-latest'
   if(!senhas.length)throw new Error('senha de adm nao achada no ambiente da VPS');
   let login;
   for(const password of senhas){
-    login=await fetch(base+'/api/thor-review/login',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({slot:'1',password}),signal:AbortSignal.timeout(20000)});
+    login=await fetchRetry(base+'/api/thor-review/login',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({slot:'1',password})},30000,3);
     if(login.ok||login.status!==401)break;
   }
   if(!login.ok)throw new Error('login adm HTTP '+login.status);
   const Cookie=(login.headers.get('set-cookie')||'').split(';')[0];
-  const r=await fetch(base+'/api/thor-review/lab/publish',{method:'POST',headers:{'Content-Type':'application/json',Cookie},
-    body:JSON.stringify({date:data,version:versao,modelId,html,summary,report,items}),signal:AbortSignal.timeout(60000)});
-  const out=await r.json().catch(()=>({}));
+  let r,out;
+  for(let tent=1;tent<=2;tent++){
+    try{
+      r=await fetch(base+'/api/thor-review/lab/publish',{method:'POST',headers:{'Content-Type':'application/json',Cookie},
+        body:JSON.stringify({date:data,version:versao,modelId,html,summary,report,items}),signal:AbortSignal.timeout(120000)});
+      out=await r.json().catch(()=>({}));break;
+    }catch(e){
+      console.error(`aviso: publish tentativa ${tent}/2 falhou (${e.message})`);
+      const j0=await lerVersoes(base).catch(()=>null);
+      if(Number(j0?.latest?.version)===versao){r={ok:true,status:200};out={ok:true};break;}
+      if(tent===2)throw e;
+      await espera(5000);
+    }
+  }
   if(!r.ok||!out.ok)throw new Error('publicar HTTP '+r.status+' '+(out.error||''));
   const j=await lerVersoes(base);
-  const pag=await fetch(base+'/hbr2-desafio/latest.html',{headers:{Cookie},cache:'no-store',signal:AbortSignal.timeout(30000)});
+  const pag=await fetchRetry(base+'/hbr2-desafio/latest.html',{headers:{Cookie},cache:'no-store'},45000,3);
   const txt=await pag.text();
   if(Number(j.latest?.version)!==versao||!txt.includes(`THOR_LATEST_VERSAO=${versao};`))
     throw new Error(`publicou, mas o site ainda mostra v${j.latest?.version} (latest.html HTTP ${pag.status})`);
