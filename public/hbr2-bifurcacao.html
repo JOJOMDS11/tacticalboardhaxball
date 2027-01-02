@@ -71,6 +71,12 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 @media(max-width:720px){.thor-vs{grid-template-columns:1fr}#thorSummaryBtn{left:12px;bottom:12px;font-size:15px;padding:13px 18px}}
 .how-btn{background:linear-gradient(135deg,#ffd34d,#ff9f1a)!important;color:#1a1200!important;border:2px solid #ffe08a!important;font-weight:900;padding:9px 16px;border-radius:999px;box-shadow:0 0 18px #ffb02088;cursor:pointer}.how-btn:hover{filter:brightness(1.08)}.how-box{border:2px solid #ffb020;background:#241a05;color:#ffe9b0;border-radius:8px;padding:12px 14px;margin-top:10px;font-size:14px;line-height:1.55}.how-box[hidden]{display:none}
 .cal-toggle{padding:6px 12px;font-size:13px;font-weight:800;border-radius:999px;white-space:nowrap}.cal-toggle:hover{filter:brightness(1.15)}#dayBlockBody[hidden]{display:none}
+.inline-vote{margin-top:14px;border:2px solid #6d4bd8;border-radius:10px;padding:14px;background:#17132e}
+.inline-vote h3{margin:0 0 4px;text-align:center}
+.inline-vote .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.inline-vote button[aria-pressed="true"]{background:#2e7d32;color:#fff;border-color:#7ee787;font-weight:700}
+.inline-vote .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+@media(max-width:640px){.inline-vote .choices{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -110,6 +116,24 @@ textarea{width:100%;min-height:84px;background:#0c0b1a;resize:vertical}
 <span class="muted">Escolhe direto no botão grande de cada ramo (abre o popout já marcado) ou usa o botão Avaliar. Rever não reabre o popout.</span>
 </div>
 <div class="how-box" id="howBox" hidden><strong>Como funciona:</strong> é o mesmo lance com duas decisões diferentes — ramo A e ramo B, só um jogador muda e os seis reagem. Assiste os dois (play em cada ramo, Espaço pausa), escolhe a melhor opção e escreve o porquê se quiser. <strong>Sem spoiler:</strong> tu não sabe qual o THOR prefere — a escolha dele, a melhor opção e o porquê de cada ramo só aparecem depois de confirmares o voto. Na reflexão dele, ele absorve o que foi ensinado.</div>
+<!-- bifurcacao-responder-embaixo-1149 -->
+<div class="inline-vote" id="inlineVote">
+<h3 id="inlineTitle">Responder vendo a jogada</h3>
+<p class="muted" id="inlineMeta" style="text-align:center;margin:0"></p>
+<div class="choices">
+<button id="inlineChoiceA" type="button" aria-pressed="false">A</button>
+<button id="inlineChoiceB" type="button" aria-pressed="false">B</button>
+</div>
+<label class="muted" for="inlineComment">Por quê? Chama o boneco pela função: GK goleiro, VL volante, PV pivô + vermelho/azul.</label>
+<textarea id="inlineComment" placeholder="Ex.: o VL azul tinha que abrir antes; a cobertura do GK vermelho tava estranha…"></textarea>
+<div class="reveal" id="inlineReveal" hidden></div>
+<div class="actions">
+<button id="inlineSave" class="primary" type="button">Guardar escolha</button>
+<button id="inlineSummary" type="button">Ver resumo das 3</button>
+<button id="inlineRewatch" type="button">↺ Rever lance</button>
+</div>
+<p class="muted" id="inlineMsg" style="text-align:center"></p>
+</div>
 <div class="reveal" id="revealBox" hidden></div>
 </section>
 
@@ -630,7 +654,7 @@ function selectItem(item){
   rp.textContent=revealText(item);reveal.append(rp,statsTable(item));}
  for(const branch of['A','B']){const box=$('branchReveal'+branch);
   box.hidden=!item.myVote;box.textContent=branchRevealText(item,branch);}
- syncPickButtons();
+ syncPickButtons();openVote();
  renderItems();
 }
 function syncPickButtons(){
@@ -669,7 +693,20 @@ function openVote(preselected){
  const reveal=$('voteReveal');reveal.hidden=!current.myVote;reveal.textContent=revealText(current);
  $('voteReplyBox').hidden=!current.myVote;$('voteReplyMsg').textContent='';
  $('voteMsg').textContent='';
- $('voteModal').hidden=false;
+ $('voteModal').hidden=true;
+ $('inlineTitle').textContent=$('voteTitle').textContent;
+ $('inlineMeta').textContent=$('voteMeta').textContent;
+ $('inlineChoiceA').textContent=$('choiceA').textContent;
+ $('inlineChoiceB').textContent=$('choiceB').textContent;
+ $('inlineChoiceA').setAttribute('aria-pressed',String(choice==='A'));
+ $('inlineChoiceB').setAttribute('aria-pressed',String(choice==='B'));
+ $('inlineChoiceA').disabled=$('inlineChoiceB').disabled=!!current.myVote;
+ $('inlineComment').value=$('voteComment').value;
+ $('inlineComment').disabled=!!current.myVote;
+ $('inlineSave').disabled=!!current.myVote;
+ $('inlineReveal').hidden=!current.myVote;
+ $('inlineReveal').textContent=revealText(current);
+ $('inlineMsg').textContent='';
 }
 function closeVote(){$('voteModal').hidden=true;}
 async function enviarRetrucada(item,texto,msgEl,btnEl){
@@ -697,7 +734,7 @@ $('voteComment').oninput=()=>{if(drafts[current.itemId])drafts[current.itemId].c
 // avaliacao. Servidor ja tinha /bifurcation/votes com recibo+DM.
 $('saveDraft').onclick=async()=>{
  if(current.myVote){closeVote();return;}
- if(!drafts[current.itemId]?.choice){$('voteMsg').textContent='Escolhe A ou B primeiro.';return;}
+ if(!drafts[current.itemId]?.choice){$('voteMsg').textContent='Escolhe A ou B primeiro.';$('inlineMsg').textContent='Escolhe A ou B primeiro.';return;}
  drafts[current.itemId].comment=$('voteComment').value;
  const item=current;
  $('saveDraft').disabled=true;$('voteMsg').textContent='Enviando esta bifurcação…';
@@ -771,9 +808,9 @@ $('modalRewatch').onclick=()=>{closeVote();replayPlayer.restart();};
 $('playBtn').onclick=playReplay;
 $('howBtn').onclick=()=>{const b=$('howBox');b.hidden=!b.hidden;};
 $('rewatchBtn').onclick=()=>replayPlayer.restart(); // rever nunca reabre o popout sozinho
-$('pickA').onclick=()=>openVote('A'); // botão grande do ramo: marca A e abre o popout já marcado
-$('pickB').onclick=()=>openVote('B');
-$('avaliarBtn').onclick=()=>openVote(); // Avaliar fica sempre visível pra abrir manual
+$('pickA').onclick=()=>{openVote('A');$('inlineVote').scrollIntoView({block:'nearest'});};
+$('pickB').onclick=()=>{openVote('B');$('inlineVote').scrollIntoView({block:'nearest'});};
+$('avaliarBtn').onclick=()=>{openVote();$('inlineVote').scrollIntoView({block:'nearest'});};
 $('speedSelect').onchange=e=>replayPlayer.setSpeed(e.target.value);
 $('seekRange').oninput=e=>{
  const total=replayPlayer.durationMs;
@@ -2291,6 +2328,18 @@ ancora();
  function rodar(){ try{limparInbox(); montarBotaoPopout();}catch(e){} }
  new MutationObserver(rodar).observe(document.documentElement,{childList:true,subtree:true});
  setInterval(rodar,1000); rodar();
+})();
+</script>
+<script>
+(function(){
+ var $=function(id){return document.getElementById(id);};
+ function press(a){$('inlineChoiceA').setAttribute('aria-pressed',String(a==='A'));$('inlineChoiceB').setAttribute('aria-pressed',String(a==='B'));}
+ $('inlineChoiceA').onclick=function(){$('voteComment').value=$('inlineComment').value;$('choiceA').click();press('A');};
+ $('inlineChoiceB').onclick=function(){$('voteComment').value=$('inlineComment').value;$('choiceB').click();press('B');};
+ $('inlineComment').oninput=function(){$('voteComment').value=this.value;$('voteComment').dispatchEvent(new Event('input'));};
+ $('inlineSave').onclick=function(){$('voteComment').value=$('inlineComment').value;$('saveDraft').click();};
+ $('inlineSummary').onclick=function(){$('modalSummary').click();};
+ $('inlineRewatch').onclick=function(){$('rewatchBtn').click();};
 })();
 </script>
 </body></html>
