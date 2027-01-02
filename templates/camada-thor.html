@@ -540,7 +540,7 @@ agenda(true);
   const rail=$('aud41-jogadores'),hot=$('aud53-hotkeys'),how=$('howToPlayButton'),
         fx=$('aud47-faixa'),jjf=$('jjf');
   if(!rail||!how)return;
-  [fx,jjf].forEach(el=>{
+  [fx].forEach(el=>{
    if(el&&el.parentElement!==rail){
     if(how.parentElement===rail)rail.insertBefore(el,how);
     else rail.append(el);}});
@@ -633,3 +633,4 @@ html body #aud41-jogadores#aud41-jogadores #jjf#jjf .v{color:#cdb8dd!important;f
  moveJogada();setInterval(moveJogada,500);
 }catch(e){}})();
 </script>
+<!-- fix0025-jogada-sem-piscar: jjf so na faixa, sem briga de timer -->
