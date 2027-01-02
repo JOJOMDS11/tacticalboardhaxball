@@ -2883,7 +2883,7 @@ body{max-width:min(1500px,99vw)!important;padding:6px 10px!important}
   const btn=e.target.closest('button');
   if(!btn||!/desenha o que tu faria/.test(btn.textContent))return;
   setTimeout(()=>{try{
-   const sol=(typeof GEN!=='undefined'&&GEN?.sol?.length)?GEN.sol:((window.thorSolveDesafio?window.thorSolveDesafio(s):null)||solve(s));
+   const sol=(typeof GEN!=='undefined'&&GEN?.sol?.length)?GEN.sol:solve(s);
    if(!sol?.length)return;
    planoThor=JSON.parse(JSON.stringify(sol));
    const b=caixa();
@@ -3055,7 +3055,7 @@ body{max-width:min(1240px,99vw)!important;padding:5px 10px!important}
   const btn=e.target.closest('button');
   if(!btn||!/desenha o que tu faria/.test(btn.textContent))return;
   setTimeout(()=>{try{
-   const sol=(typeof GEN!=='undefined'&&GEN?.sol?.length)?GEN.sol:((window.thorSolveDesafio?window.thorSolveDesafio(s):null)||solve(s));
+   const sol=(typeof GEN!=='undefined'&&GEN?.sol?.length)?GEN.sol:solve(s);
    if(!sol?.length)return;
    const sec=$('treinos1835');if(!sec)return;
    $('planoThor1925')?.remove();
@@ -3608,7 +3608,7 @@ body.lab2000 #thorLateral2000{max-width:340px}
    let melhor=null;
    for(let i=0;i<8;i++){try{
      const g=scene();const sol=(window.thorSolveDesafio?window.thorSolveDesafio(g.s):null)||solve(g.s);if(!sol?.length)continue;
-     const nota=temas.reduce((a,t)=>a+notaTema(t,g.s),0);
+     const nota=notaTema(tema,g.s);
      if(!melhor||nota>melhor.nota)melhor={g,sol,nota};
     }catch(_){}}
    return melhor;};
@@ -3653,7 +3653,7 @@ body.lab2000 #thorLateral2000{max-width:340px}
     while(performance.now()<limite&&feitas<240){
      feitas++;
      try{const g=scene();const sol=(window.thorSolveDesafio?window.thorSolveDesafio(g.s):null)||solve(g.s);if(!sol?.length)continue;
-      const nota=temas.reduce((a,t)=>a+notaTema(t,g.s),0);
+      const nota=notaTema(tema,g.s);
       if(!melhor||nota>melhor.nota)melhor={g,sol,nota};
      }catch(_){}}
     const gasto=performance.now()-t0;
@@ -7868,18 +7868,21 @@ body.lab2000 #thorLateral2000{display:block!important}
  let n=0;const iv=setInterval(()=>{limpa();if(++n>20)clearInterval(iv)},500);
 })();
 </script>
-
-<!-- THOR gerou latest v32 em 2027-01-01 a partir de templates/desafio-base.html (Claude exato) + camada THOR -->
-<script>window.THOR_LATEST_VERSAO=32;document.title='THOR latest v32 · JOJO Haxball';</script>
-
-<!-- THOR gerou latest v33 em 2027-01-01 a partir de templates/desafio-base.html (Claude exato) + camada THOR -->
-<script>window.THOR_LATEST_VERSAO=33;document.title='THOR latest v33 · JOJO Haxball';</script>
-
-<!-- THOR gerou latest v32 em 2027-01-01 a partir de templates/desafio-base.html (Claude exato) + camada THOR -->
-<script>window.THOR_LATEST_VERSAO=32;document.title='THOR latest v32 · JOJO Haxball';</script>
-
-<!-- THOR gerou latest v32 em 2027-01-01 a partir de templates/desafio-base.html (Claude exato) + camada THOR -->
-<script>window.THOR_LATEST_VERSAO=32;document.title='THOR latest v32 · JOJO Haxball';</script>
-
-<!-- THOR gerou latest v32 em 2027-01-01 a partir de templates/desafio-base.html (Claude exato) + camada THOR -->
-<script>window.THOR_LATEST_VERSAO=32;document.title='THOR latest v32 · JOJO Haxball';</script>
+<style id="claude-latest-fixo">
+/* THOR sempre aberto, sem botao de abrir/fechar */
+#thorPainelToggle,#thorToggle2010{display:none!important}
+body.lab2000 #thorLateral2000,body.lab2000.painelThorFechado #thorLateral2000{display:block!important}
+/* contadores do topo sem cortar "Vidas" */
+html body:not(.casa) #hud2255#hud2255#hud2255>*{font-size:clamp(11px,0.82vw,15px)!important;padding-left:2px!important;padding-right:2px!important}
+html body:not(.casa) #hud2255#hud2255#hud2255>:nth-child(2){flex:0 0 auto!important;padding:8px 8px!important;overflow:visible!important}
+html body:not(.casa) #hud2255#hud2255#hud2255>:nth-child(2) *{font-size:clamp(11px,0.82vw,15px)!important;letter-spacing:0!important}
+/* barra esperar/forca cabe depois dos treinos */
+html body:not(.casa) #passWaitRow#passWaitRow#passWaitRow{justify-content:flex-start!important;gap:6px!important;overflow:hidden!important}
+html body:not(.casa) #passWaitRow#passWaitRow#passWaitRow>*{flex:0 0 auto!important;min-width:0!important;white-space:nowrap!important}
+html body:not(.casa) #passWaitRow#passWaitRow#passWaitRow input[type=range]{flex:1 1 30px!important;width:30px!important}
+@media(max-width:1760px) and (min-width:1501px){
+ html body:not(.casa) #treinoTopo1905#treinoTopo1905#treinoTopo1905 button{padding:6px 5px!important;font-size:12px!important}
+ html body:not(.casa) #passWaitRow#passWaitRow#passWaitRow{left:690px!important;font-size:12px!important}
+}
+@media(max-width:1500px){html body:not(.casa) #hud2255#hud2255#hud2255>*{font-size:10px!important}html body:not(.casa) #hud2255#hud2255#hud2255>:nth-child(2) *{font-size:10px!important}}
+</style>
