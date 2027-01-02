@@ -417,6 +417,7 @@ function goalkeeperTarget(b,path,carrier=null,keeper=null){
  const gk=keeper||{x:505,y:0};
  if(!carrier){
   // chute de verdade (vai no gol): corta a trajetoria perto da area
+  if(b.vx>1)path=predictBallPath(b,240); // enxerga chute de longe
   const vaiNoGol=b.vx>1&&path.some(p=>p.x>=535&&Math.abs(p.y)<100);
   if(vaiNoGol){
    let alvo=path[path.length-1],folga=Infinity;
@@ -440,7 +441,7 @@ function goalkeeperTarget(b,path,carrier=null,keeper=null){
  let prof=Math.max(45,Math.min(80,45+(d-150)*.15)),limY=68;
  // abafa: so com portador perto, de frente pro gol e o GK ainda por tras da bola
  if(carrier&&gk.x>b.x){
-  const perto=Math.max(0,Math.min(1,(270-d)/110)),frente=Math.max(0,Math.min(1,(150-Math.abs(b.y))/60));
+  const perto=Math.max(0,Math.min(1,(190-d)/70)),frente=Math.max(0,Math.min(1,(150-Math.abs(b.y))/60));
   const k=perto*frente;
   prof+=(Math.max(prof,d-34)-prof)*k;
   limY+=60*k;
@@ -7683,4 +7684,31 @@ bt.textContent=bt.textContent;})();
  anima(r,()=>{busy=0;o=plano;draw();say('👁 Preview só do teu time, sem o azul. Voltou pro planejamento, nada consumido.')})};
 window.addEventListener('click',e=>{if(!e.target.closest?.('#previewBtn'))return;e.preventDefault();e.stopImmediatePropagation();roda()},true);
 window.addEventListener('keydown',e=>{if((e.key!=='r'&&e.key!=='R')||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA/.test(e.target.tagName)||e.target.isContentEditable||document.querySelector('dialog[open]'))return;e.preventDefault();e.stopImmediatePropagation();roda()},true);})();
+</script>
+<script id="jogada-mover-mouse">
+// Item escolhido na lista JOGADA: clica ou arrasta em qualquer lugar do campo.
+(()=>{const cv=document.getElementById('c');if(!cv)return;
+ let ativo=null;
+ const coisa=()=>{const so=selectedOrder;if(!so)return null;
+  if(so.type==='move')return o.mv[so.player]||null;
+  if(so.type==='carry')return o.c||null;
+  return chainOf(o)[so.slot]||null};
+ const leva=e=>{const p=pt(e),bola=selectedOrder&&(selectedOrder.type==='pass'||selectedOrder.type==='shot');
+  ativo.x=cl(p.x,bola?550:PLAYER_LIMIT_X);ativo.y=cl(p.y,bola?BALL_LIMIT_Y:PLAYER_LIMIT_Y);draw()};
+ const para=e=>{e.preventDefault();e.stopImmediatePropagation()};
+ window.addEventListener('pointerdown',e=>{
+  if(e.target!==cv||busy||!lives||mode||e.button>0||!e.isPrimary)return;
+  const a=coisa();if(!a||congelado(selectedOrder.key))return;
+  para(e);save();ativo=a;
+  if(selectedOrder.type==='pass')a.manualTarget=true;
+  if(a.via)delete a.via;
+  cv.setPointerCapture(e.pointerId);leva(e)},true);
+ window.addEventListener('pointermove',e=>{if(!ativo)return;para(e);leva(e)},true);
+ const solta=e=>{if(!ativo)return;para(e);ativo=null;draw();say('Pronto. Clique de novo no campo pra ajustar, ou no lápis pra soltar.')};
+ window.addEventListener('pointerup',solta,true);
+ window.addEventListener('pointercancel',solta,true);
+ // clicar no nome do item tambem seleciona (igual ao lapis)
+ document.addEventListener('click',e=>{const n=e.target.closest?.('.order-name');
+  n?.parentElement.querySelector('.order-select')?.click()});
+})();
 </script>
