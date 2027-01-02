@@ -1268,30 +1268,25 @@ export function statsThorInbox(recibo = {}) {
   }
   return null;
 }
-// Netlify Blobs token expirado nao trava: retry curto com backoff em
-// toda operacao do store; se persistir, erro claro (deploy novo renova
-// o token; nunca segredo no chat/Git). Fallback env ja existe no login.
+// blobs-fix0105: token expirado nao se conserta repetindo no mesmo
+// client. Store recria o client a cada operacao; aqui no maximo 1
+// repeticao e disjuntor de 15s pra registry nao gastar 21s x 8.
 export function wrapStoreRetry(storeRaw){
- const retry=async(fn)=>{let last;
-  for(let i=0;i<3;i++){try{return await fn();}catch(e){last=e;
+ let blockedUntil=0, blockedErr=null;
+ const retry=async(fn)=>{
+  if(Date.now()<blockedUntil) throw blockedErr;
+  try{return await fn();}catch(e){
    const m=String(e?.message||e);
-   if(!/token|expired|blobs|internal/i.test(m)||i===2)throw e;
-   await new Promise(r=>setTimeout(r,300*(i+1)));}}
-  throw last;};
+   if(!/token|expired|blobs|internal/i.test(m)) throw e;
+   await new Promise(r=>setTimeout(r,150));
+   try{return await fn();}catch(e2){
+    if(/failed to decode token|token expired/i.test(String(e2?.message||e2))){
+     blockedUntil=Date.now()+15000; blockedErr=e2;}
+    throw e2;}}};
  return {get:k=>retry(()=>storeRaw.get(k)),list:p=>retry(()=>storeRaw.list(p)),
   setNew:(k,v)=>retry(()=>storeRaw.setNew(k,v)),
   set:(k,v)=>retry(()=>storeRaw.set?storeRaw.set(k,v):(async()=>{await storeRaw.delete(k).catch(()=>{});return storeRaw.setNew(k,v);})()),
   delete:k=>retry(()=>storeRaw.delete(k))};}
-
-// Nome real só de quem jogou (HBRA API/parser). Chat do replay
-// ("Gol de giu", "Velocidade da bola") nunca vira jogador.
-export const CHAT_NOME_RE = /^(gol|assist[êe]ncia|velocidade|posse|sequ[êe]ncia|current|streak|valendo|pode ir|a lista|a equipe|o primeiro|t[áa] l[áa]|vamos|vamo|bola|mente|cara|bora)\b|banidos|venceu|a marcar vence|de bola$/i;
-export function nickReal(nome) {
-  const n = String(nome || '').trim();
-  return n.length >= 2 && n.length <= 60 && !CHAT_NOME_RE.test(n) &&
-    !/^(GK|VL|PV)\s+(azul|vermelho)$/i.test(n) &&
-    !/^(red|blue|azul|vermelho)$/i.test(n) && !/^[a-z]{2}$/.test(n);
-}
 export const FONTE_NOME_REAL = f =>
   /hbra-api|parser-real|quem-jogou/i.test(String(f || ''));
 

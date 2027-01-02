@@ -6,23 +6,25 @@ import { getStore } from '@netlify/blobs';
 import { createHandler } from '../../thor-human-review/server/core.mjs';
 
 function blobStore() {
-  const store = getStore({ name: 'thor-human-review', consistency: 'strong' });
+  // blobs-fix0105: getStore NOVO a cada operacao (contexto/token fresco
+  // da invocacao). Cachear no load = token expirado na instancia quente.
+  const store = () => getStore({ name: 'thor-human-review', consistency: 'strong' });
   return {
-    async get(key) { return store.get(key, { type: 'json' }); },
+    async get(key) { return store().get(key, { type: 'json' }); },
     // PATCH-FINAL: faltava set — publicar lab/versions/latest quebrava
     // com "store.set is not a function" e o latest dizia nao publicado.
-    async set(key, value) { await store.setJSON(key, value); return true; },
+    async set(key, value) { await store().setJSON(key, value); return true; },
     async setNew(key, value) {
-      const result = await store.setJSON(key, value, { onlyIfNew: true });
+      const result = await store().setJSON(key, value, { onlyIfNew: true });
       return result.modified;
     },
     async list(prefix) {
-      const { blobs } = await store.list({ prefix });
+      const { blobs } = await store().list({ prefix });
       return blobs.map(b => b.key).sort();
     },
     // Único delete do sistema: conjunto legado de teste da bifurcação,
     // só adm com confirmação da data (ver core.mjs). Histórico/votos ficam.
-    async delete(key) { await store.delete(key); return true; }
+    async delete(key) { await store().delete(key); return true; }
   };
 }
 
