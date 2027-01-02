@@ -2398,6 +2398,34 @@ busca();setInterval(()=>{if(!dados)busca();else poe();},1500);})();
  setInterval(montar,1000); montar();
 })();
 </script>
+
+<!-- inbox-canto1147: inbox no canto, discreto, sem cobrir o titulo -->
+<style id="inbox-canto1147-css">
+.thor-inbox-canto1147{position:fixed!important;left:14px!important;bottom:14px!important;top:auto!important;right:auto!important;transform:none!important;z-index:9998!important;max-width:min(380px,94vw)!important}
+.thor-inbox-canto1147 button{font-size:13px!important;padding:8px 14px!important;border-radius:999px!important;box-shadow:0 4px 18px rgba(0,0,0,.45)!important}
+.thor-inbox-painel1147{position:fixed!important;left:14px!important;bottom:64px!important;top:auto!important;right:auto!important;transform:none!important;width:min(380px,94vw)!important;max-height:72vh!important;overflow:auto!important;z-index:9999!important}
+@media(max-width:640px){.thor-inbox-canto1147{left:10px!important;bottom:10px!important}.thor-inbox-painel1147{left:10px!important;bottom:58px!important;width:94vw!important}}
+</style>
+<script id="inbox-canto1147-js">
+(function(){
+  function arruma(){
+    document.querySelectorAll('button,a,div,section,aside').forEach(function(el){
+      var t=(el.textContent||'').trim();
+      if(/MENSAGENS DO THOR/i.test(t) && t.length<60){
+        var alvo=el.closest('[class*="inbox"],[id*="inbox"]')||el;
+        alvo.classList.add('thor-inbox-canto1147');
+      }
+      if(/Inbox do THOR/i.test(t) && el.children.length>2 && el.getBoundingClientRect().height>200){
+        el.classList.add('thor-inbox-painel1147');
+      }
+    });
+  }
+  arruma();
+  new MutationObserver(arruma).observe(document.documentElement,{childList:true,subtree:true});
+  setInterval(arruma,1000);
+})();
+</script>
+
 </body></html>
 
 <script>
