@@ -7712,3 +7712,21 @@ window.addEventListener('keydown',e=>{if((e.key!=='r'&&e.key!=='R')||e.ctrlKey||
   n?.parentElement.querySelector('.order-select')?.click()});
 })();
 </script>
+<style id="claude-latest-fixo">
+/* THOR sempre aberto, sem botao de abrir/fechar */
+#thorPainelToggle,#thorToggle2010{display:none!important}
+body.lab2000 #thorLateral2000,body.lab2000.painelThorFechado #thorLateral2000{display:block!important}
+/* contadores do topo sem cortar "Vidas" */
+html body:not(.casa) #hud2255#hud2255#hud2255>*{font-size:clamp(11px,0.82vw,15px)!important;padding-left:2px!important;padding-right:2px!important}
+html body:not(.casa) #hud2255#hud2255#hud2255>:nth-child(2){flex:0 0 auto!important;padding:8px 8px!important;overflow:visible!important}
+html body:not(.casa) #hud2255#hud2255#hud2255>:nth-child(2) *{font-size:clamp(11px,0.82vw,15px)!important;letter-spacing:0!important}
+/* barra esperar/forca cabe depois dos treinos */
+html body:not(.casa) #passWaitRow#passWaitRow#passWaitRow{justify-content:flex-start!important;gap:6px!important;overflow:hidden!important}
+html body:not(.casa) #passWaitRow#passWaitRow#passWaitRow>*{flex:0 0 auto!important;min-width:0!important;white-space:nowrap!important}
+html body:not(.casa) #passWaitRow#passWaitRow#passWaitRow input[type=range]{flex:1 1 30px!important;width:30px!important}
+@media(max-width:1760px) and (min-width:1501px){
+ html body:not(.casa) #treinoTopo1905#treinoTopo1905#treinoTopo1905 button{padding:6px 5px!important;font-size:12px!important}
+ html body:not(.casa) #passWaitRow#passWaitRow#passWaitRow{left:690px!important;font-size:12px!important}
+}
+@media(max-width:1500px){html body:not(.casa) #hud2255#hud2255#hud2255>*{font-size:10px!important}html body:not(.casa) #hud2255#hud2255#hud2255>:nth-child(2) *{font-size:10px!important}}
+</style>
