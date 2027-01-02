@@ -412,27 +412,41 @@ function blueInterceptTarget(player,path,offset=0){
  return best;
 }
 function goalkeeperTarget(b,path,carrier=null,keeper=null){
- // GK azul realista (jojos 29/12): agressivo, segura o angulo na
- // bissetriz bola-gol, sai pra abafar quando da, dificil sem impossivel.
- const gol={x:550,y:0};
- const distBola=Math.hypot(gol.x-b.x,gol.y-b.y);
- let y=b.y*0.72; // angulo: entre a bola e o centro do gol
- if(b.vx>1&&b.x<540){ // chute vindo: le a trajetoria e ataca a bola
-  const frames=Math.max(0,(500-b.x)/Math.max(0.5,b.vx));
-  y=ballAtFuture(path,Math.min(90,frames)).y;
+ const reds=arguments[4]||[];
+ // GK azul: fica na linha bola-gol, so sai quando vale a pena.
+ const gk=keeper||{x:505,y:0};
+ if(!carrier){
+  // chute de verdade (vai no gol): corta a trajetoria perto da area
+  const vaiNoGol=b.vx>1&&path.some(p=>p.x>=535&&Math.abs(p.y)<100);
+  if(vaiNoGol){
+   let alvo=path[path.length-1],folga=Infinity;
+   for(let t=0;t<path.length;t++){
+    const p=path[t];
+    if(p.x<430||p.x>540)continue;
+    const g=playerReachFrames(gk,p)-t;
+    if(g<folga){folga=g;alvo=p}
+    if(g<=0)break;
+   }
+   return{x:Math.max(430,Math.min(535,alvo.x)),y:cl(alvo.y,100)};
+  }
+  // sobra na area: so sai se chegar bem antes de qualquer vermelho
+  if(b.x>400&&Math.abs(b.y)<150&&Math.hypot(b.vx,b.vy)<4){
+   const p=blueInterceptTarget(gk,path,0),eu=playerReachFrames(gk,p);
+   if(p.x>390&&Math.abs(p.y)<160&&reds.every(r=>eu+12<playerReachFrames(r,p)))return{x:Math.min(535,p.x),y:p.y};
+  }
  }
- let x;
- if(carrier){ // com bola: avanca conforme o perigo, abafa de perto
-  const perigo=Math.max(0,Math.min(1,(carrier.x+120)/430));
-  x=505-190*perigo; y=carrier.y*(0.45+0.55*perigo); /* aud101: abafa seguindo o portador, nao sai reto */
-  if(carrier.x>250){x=Math.min(x,carrier.x+48);y=carrier.y} // abafa na cara
- }else if(b.vx>1){ // bola solta pro gol: sai ao encontro dela
-  const intercept=blueInterceptTarget(keeper||{x:505,y:0},path,0);
-  x=Math.max(360,Math.min(505,intercept.x-10)); y=intercept.y;
- }else{ // bola longe/parada: adiantado na bissetriz, nunca plantado
-  x=505-Math.max(25,Math.min(120,(620-distBola)*0.22));
+ // posicionamento: fecha o angulo saindo pouco do gol
+ const dx=b.x-550,dy=b.y,d=Math.max(1,Math.hypot(dx,dy));
+ let prof=Math.max(45,Math.min(80,45+(d-150)*.15)),limY=68;
+ // abafa: so com portador perto, de frente pro gol e o GK ainda por tras da bola
+ if(carrier&&gk.x>b.x){
+  const perto=Math.max(0,Math.min(1,(270-d)/110)),frente=Math.max(0,Math.min(1,(150-Math.abs(b.y))/60));
+  const k=perto*frente;
+  prof+=(Math.max(prof,d-34)-prof)*k;
+  limY+=60*k;
  }
- return{x:Math.max(300,Math.min(512,x)),y:cl(y,carrier?150:82)}; /* aud101 */
+ prof=Math.min(prof,Math.max(20,d-30));
+ return{x:Math.max(360,Math.min(525,550+dx/d*prof)),y:cl(dy/d*prof,limY)};
 }
 // primeiro azul que a bola encosta no trajeto deste frame
 function blueContact(px,py,b,blues){
@@ -519,7 +533,7 @@ function simBase(S0,o,def){
    if(kicked===0){
     // Azul esperto como antes: le bola/portador (nao o plano), pressiona e cobre.
     let alvoAzul;
-    if(i===0)alvoAzul=goalkeeperTarget(b,ballPath,s.own!=null?s.a[s.own]:null,p);
+    if(i===0)alvoAzul=goalkeeperTarget(b,ballPath,s.own!=null?s.a[s.own]:null,p,s.a);
     else if(s.own!=null){
      const portador=s.a[s.own];
      const outro=s.a.filter((_,j)=>j!==s.own).sort((a2,b2)=>dist(a2,p)-dist(b2,p))[0];
@@ -529,7 +543,7 @@ function simBase(S0,o,def){
     run(p,alvoAzul,HAXBALL_PHYSICS.player.acceleration*(i===0?.95:.9));return}
    if(t-lastKickFrame<=BLUE_PERCEPTION_DELAY_FRAMES)return;
    let target;
-   if(i===0)target=goalkeeperTarget(b,ballPath,s.own!=null?s.a[s.own]:null,p);
+   if(i===0)target=goalkeeperTarget(b,ballPath,s.own!=null?s.a[s.own]:null,p,s.a);
    else if(s.own!=null){
     if(i===1)target={x:cl(b.x+18,590),y:cl(b.y,245)};
     else{
