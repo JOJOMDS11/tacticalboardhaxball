@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Play the Haxball Daily Challenge: one daily tactical puzzle, plan 3 moves, score, share your result and come back tomorrow. Günlük haxball meydan okuma ve taktik bulmaca; desafio diário de Haxball e desafío diario."><meta name="keywords" content="haxball replay, haxball challenge, haxball challenger, haxball IA, haxball AI, haxball tactics, haxball tática, replay analyzer, haxball 3v3, futsal haxball"><link rel="canonical" href="https://haxballboard.netlify.app/desafios"><meta property="og:title" content="JOJO Haxball — Desafio de replay 3v3"><meta property="og:description" content="Monte a jogada e faça gol contra a defesa azul. Haxball replay challenge grátis."><meta property="og:type" content="website"><meta property="og:url" content="https://haxballboard.netlify.app/desafios"><script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"JOJO Haxball Desafio","url":"https://haxballboard.netlify.app/desafios","genre":"Sports","gamePlatform":"Web browser","description":"Haxball replay challenge 3v3 contra a defesa azul do THOR"}</script><meta property="og:site_name" content="JOJO Haxball"><meta property="og:locale" content="pt_BR"><meta property="og:image" content="https://haxballboard.netlify.app/favicon.svg"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Haxball Replay Challenge · JOJO Haxball"><meta name="twitter:description" content="Desafio de replay 3v3 contra a IA azul do THOR."><meta name="robots" content="index,follow,max-image-preview:large"><title>THOR latest v34 · JOJO Haxball</title>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Play the Haxball Daily Challenge: one daily tactical puzzle, plan 3 moves, score, share your result and come back tomorrow. Günlük haxball meydan okuma ve taktik bulmaca; desafio diário de Haxball e desafío diario."><meta name="keywords" content="haxball replay, haxball challenge, haxball challenger, haxball IA, haxball AI, haxball tactics, haxball tática, replay analyzer, haxball 3v3, futsal haxball"><link rel="canonical" href="https://haxballboard.netlify.app/desafios"><meta property="og:title" content="JOJO Haxball — Desafio de replay 3v3"><meta property="og:description" content="Monte a jogada e faça gol contra a defesa azul. Haxball replay challenge grátis."><meta property="og:type" content="website"><meta property="og:url" content="https://haxballboard.netlify.app/desafios"><script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"JOJO Haxball Desafio","url":"https://haxballboard.netlify.app/desafios","genre":"Sports","gamePlatform":"Web browser","description":"Haxball replay challenge 3v3 contra a defesa azul do THOR"}</script><meta property="og:site_name" content="JOJO Haxball"><meta property="og:locale" content="pt_BR"><meta property="og:image" content="https://haxballboard.netlify.app/favicon.svg"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Haxball Replay Challenge · JOJO Haxball"><meta name="twitter:description" content="Desafio de replay 3v3 contra a IA azul do THOR."><meta name="robots" content="index,follow,max-image-preview:large"><title>THOR latest v35 · JOJO Haxball</title>
 <script>/* aud36 cedo: fora do site, API nao chama (sem CORS/404 no preview) */
 (()=>{const noSite=/haxballboard\.netlify\.app$/.test(location.hostname)||location.hostname==='localhost';
  if(noSite||window.__aud36fetch)return;window.__aud36fetch=1;
@@ -8074,13 +8074,21 @@ function analisa(){
  });
  if(!achados.length){
   var lv=livre(c);
-  achados.push({tipo:'cena',perg:'A bola tá com o '+NM[dono]+' e o '+NM[lv]+' é quem tá mais livre do azul. Tu sai por ele ou força outro caminho?',
-   ops:['Saio pelo '+NM[lv]+' livre','Forço pelo meio mesmo marcado','Volto pro GK e recomeço','Carrego até o azul sair']});
+  var pertoDono=Math.min.apply(null,c.d.map(function(q){return dist(c.a[dono],q);}));
+  var atras=[0,1,2].filter(function(i){return i!==dono&&c.a[i].x<c.a[dono].x-80;})[0];
+  if(pertoDono<150)achados.push({tipo:'pressao',perg:'O azul tá colado no '+NM[dono]+'. Tu sai rápido dele ou segura a bola pra ele passar do ponto?',ops:['Saio rápido, um toque','Seguro e espero ele passar','Volto pro GK e recomeço','Forço pelo meio mesmo assim']});
+  if(Math.abs(c.d[0].y)>60)achados.push({tipo:'gk-fora',perg:'O GK azul tá fora do centro do gol. Tu arrisca o chute no canto aberto ou toca pra alguém melhor colocado?',ops:['Chuto no canto aberto','Toco pra quem tá livre','Carrego mais pra abrir o ângulo','Espero ele voltar pro centro']});
+  if(atras!=null)achados.push({tipo:'atras',perg:'O '+NM[atras]+' tá atrás da jogada, livre pra receber de volta. Tu volta nele pra reorganizar ou força pra frente?',ops:['Volto nele e reorganizo','Forço pra frente','Uso ele só se apertar','Ele é minha cobertura, não o passe']});
+  if(Math.abs(c.a[dono].y)>170)achados.push({tipo:'parede-perto',perg:'O '+NM[dono]+' tá perto da parede. Tu usa a parede como terceiro homem aí ou corta pra dentro?',ops:['Parede é o terceiro homem','Corto pra dentro','Passo pra quem tá livre','Carrego pela lateral']});
+  achados.push({tipo:'cena',perg:'A bola tá com o '+NM[dono]+' e o '+NM[lv]+' é quem tá mais livre do azul. Tu sai por ele ou força outro caminho?',ops:['Saio pelo '+NM[lv]+' livre','Forço pelo meio mesmo marcado','Volto pro GK e recomeço','Carrego até o azul sair']});
+  achados.push({tipo:'tempo',perg:'Nessa cena, tu acelera a jogada agora ou espera o azul se mexer primeiro?',ops:['Acelero agora','Espero o azul sair','Seguro até abrir a linha','Provoco o azul pra ele vir']});
+  achados.push({tipo:'risco',perg:'Se tu perder a bola aí com o '+NM[dono]+', quem cobre atrás? Tu pensa nisso antes de arriscar?',ops:['Penso, cobertura primeiro','Arrisco, o lance vale','Só arrisco com passe seguro','Nem penso, vou pra cima']});
  }
  var assinatura=leitura+'|'+acts.map(function(a){return a.i+a.t+Math.round(a.x)+','+Math.round(a.y);}).join(';')
   +'|'+(ord&&ord.c?ord.c.i+Math.round(ord.c.x)+','+Math.round(ord.c.y):'')
   +'|'+(ord?(ord.mv||[]).map(function(m){return m?Math.round(m.x)+','+Math.round(m.y):'-';}).join(';'):'');
- return {leitura:leitura,achado:achados[achados.length-1],assinatura:assinatura,cena:c};
+ var h=0;for(var hi=0;hi<assinatura.length;hi++)h=(h*31+assinatura.charCodeAt(hi))>>>0;
+ return {leitura:leitura,achado:achados[(h+(window.__curiosoGiro||0))%achados.length],assinatura:assinatura,cena:c};
 }
 /* 2a pergunta nasce da resposta da 1a, em portugues simples */
 function segundaPergunta(resp){
@@ -8099,6 +8107,8 @@ function segundaPergunta(resp){
   ops:['Companheiro abrir','Azul sair da frente','Os dois','Só respirar mesmo']};
  if(/acelerar|frente|atacar/.test(r))return{perg:'Tu acelerou pra frente. Não teve medo de perder a bola no meio?',
   ops:['Tive, mas valia o risco','Não, tinha cobertura atrás','O azul tava longe','Era a única saída']};
+ if((window.__curiosoGiro||0)%2)return{perg:'Saquei. E nessa mesma cena, o que tu faria diferente se o azul tivesse colado no companheiro livre?',
+  ops:['Voltava a jogada','Forçava pelo meio','Usava a parede','Chutava de longe']};
  return{perg:'Saquei tua resposta. Isso aí é regra tua sempre ou foi só nessa jogada?',
   ops:['É regra minha sempre','Só nessa jogada','Depende do azul','Depende de quem tá com a bola']};
 }
@@ -8132,12 +8142,43 @@ async function guardaMente(texto){
  var rec=await r.json().catch(function(){return{};});
  if(!rec.receipt||!rec.receipt.confirmed)throw new Error('sem recibo do servidor');
 }
+function explicaPergunta(t){
+ var c=cenaAtual||cena(),partes=[];
+ var planoEl=document.querySelector('#fluxoLab1940 div');
+ if(planoEl&&planoEl.textContent.trim())partes.push(planoEl.textContent.trim());
+ else if(leituraAtual)partes.push('Eu li a jogada assim: '+leituraAtual+'.');
+ if(c){var dono=c.own!=null?c.own:0,lv=livre(c);
+  var perto=Math.min.apply(null,c.d.map(function(q){return dist(c.a[dono],q);}));
+  partes.push('A bola tá com o '+NM[dono]+', o azul tá '+(perto<130?'colado nele':perto<260?'perto':'longe')+' e quem tá mais livre é o '+NM[lv]+'.');}
+ partes.push('Fiz assim pra tirar a bola da pressão e deixar o companheiro livre pra decidir — se tu viu outra saída, me responde no botão que eu absorvo e repenso na reflexão.');
+ return partes.join(' ');
+}
+function perguntaProThor(t){
+ var exp=explicaPergunta(t);etapa=2;pergunta1='Pergunta do jojos: '+t;
+ desenha('Tu perguntou: \u201c'+t+'\u201d THOR: '+exp,
+  ['Entendi, faz sentido','Não concordo, eu faria outro','Isso eu não faria','Quero outro cenário desse tipo'],
+  async function(resp,st,volta){
+   resposta1=resp;st.textContent='Mandando pra mente dele\u2026';
+   try{await guardaMente('Explicação do THOR: '+exp+' Resposta do jojos no botão: '+resp);
+    etapa=0;
+    var fluxo=document.getElementById('fluxoLab1940');
+    if(fluxo){fluxo.classList.add('fix0002-destaque');fluxo.scrollIntoView({behavior:'smooth',block:'center'});
+     setTimeout(function(){fluxo.classList.remove('fix0002-destaque');},5000);
+     st.textContent='\u2713 Foi pra mente dele, ele absorve na reflexão das 04:00. Agora, se quiser, avalia as decisões nas estrelas ali do lado (opcional) e envia.';}
+    else st.textContent='\u2713 Foi pra mente dele, ele absorve na reflexão das 04:00 e responde no inbox. Se quiser avaliar as estrelas, clica em THOR, desenha o que tu faria (opcional).';
+   }catch(e){st.textContent='Não foi pra mente dele ('+e.message+'). Clica de novo — nada se perdeu.';volta();}
+  },'Ele explicou. Responde no botão — depois as estrelas são opcionais.');
+}
 function desenha(perg,ops,aoResponder,rotulo){
  var el=caixa();if(!el)return;
  el.innerHTML='<b class="tit">🤔 THOR curioso</b><p class="perg"><b>'+perg+'</b></p>'
-  +'<div class="ops"></div><div class="livre"><input placeholder="Ou escreve tua resposta…">'
-  +'<button type="button">Enviar</button></div><div class="st">'+rotulo+'</div>';
+  +'<div class="ops"></div><div class="livre"><input placeholder="Responde ou pergunta pro THOR: por que tu fez isso?">'
+  +'<button type="button">Enviar</button></div>'
+  +'<button type="button" class="outra0002">↻ outra dúvida</button>'
+  +'<div class="st">'+rotulo+'</div>';
  var opsEl=el.querySelector('.ops'),st=el.querySelector('.st'),input=el.querySelector('input');
+ var outra=el.querySelector('.outra0002');
+ if(outra)outra.onclick=function(){window.__curiosoGiro=(window.__curiosoGiro||0)+1;gera(true);};
  var feito=false;
  function responde(txt,btn){
   if(feito)return;feito=true;
@@ -8149,10 +8190,11 @@ function desenha(perg,ops,aoResponder,rotulo){
  ops.forEach(function(txt){
   var b=document.createElement('button');b.type='button';b.textContent=txt;
   b.onclick=function(){responde(txt,b);};opsEl.appendChild(b);});
- el.querySelector('.livre button').onclick=function(){
-  var t=input.value.trim();if(t)responde(t,null);};
- input.addEventListener('keydown',function(e){
-  if(e.key==='Enter'){e.preventDefault();var t=input.value.trim();if(t)responde(t,null);}});
+ function enviaLivre(){var t=input.value.trim();if(!t)return;
+  if(/\?\s*$/.test(t)||/^(pq|por ?que|como|quando|onde|qual|quem)\b/i.test(t))perguntaProThor(t);
+  else responde(t,null);}
+ el.querySelector('.livre button').onclick=enviaLivre;
+ input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();enviaLivre();}});
 }
 function gera(forca){
  var an=analisa();if(!an)return;
@@ -8344,5 +8386,58 @@ html body #aud41-jogadores#aud41-jogadores #jjf#jjf .v{color:#cdb8dd!important;f
  text-align:center!important;padding:8px 4px!important}
 </style>
 
-<!-- latest v34 2027-01-01 -->
-<script>window.THOR_LATEST_VERSAO=34;document.title='THOR latest v34 · JOJO Haxball';</script>
+<!-- fix0002-curioso-livre (jojos 02/01/2027 00:02): curioso livre sem
+     repetir a mesma pergunta, pergunta do jojos -> THOR explica ->
+     responde no botao -> estrelas opcionais bonitinhas; JOGADA legivel
+     na faixa vazia ao lado do curioso (fix2358 junto, nao tinha subido).
+     So latest (camada), Desafio publico intocado. -->
+<style id="fix0002-css">
+#thorCurioso2310 .outra0002{background:transparent;color:#ffe14a;border:2px dashed #ffe14a;
+ border-radius:999px;padding:6px 11px;font-weight:800;font-size:12.5px;cursor:pointer;flex:none}
+#thorCurioso2310 .outra0002:hover{background:#2a2145}
+#faixaCurioso2341 #jjf{flex:0 0 340px;width:340px;max-width:340px;max-height:230px;overflow-y:auto;
+ display:flex;flex-direction:column;gap:5px;padding:7px;box-sizing:border-box;
+ border:2px solid #6b4a8f;border-radius:12px;background:#1b1230}
+#faixaCurioso2341 #jjf::before{content:'JOGADA';color:#ffe14a;font:900 14px sans-serif;
+ text-align:center;letter-spacing:.05em;flex:none}
+#faixaCurioso2341 #jjf .i{flex:none;width:100%;box-sizing:border-box;display:flex;align-items:center;
+ gap:4px;justify-content:space-between;padding:5px 6px;font-size:14px;font-weight:800;
+ border:2px solid #ffe14a;border-radius:10px;background:#241b33;color:#fff}
+#faixaCurioso2341 #jjf .i span{white-space:normal;line-height:1.2;flex:1;min-width:0;text-align:left}
+#faixaCurioso2341 #jjf .i button{flex:none;padding:4px 7px;font-size:13px;border-radius:8px;cursor:pointer}
+#faixaCurioso2341 #jjf .v{color:#cdb8dd;font-size:12.5px;text-align:center;padding:8px 4px}
+@media(max-width:900px){#faixaCurioso2341{flex-wrap:wrap}#faixaCurioso2341 #jjf{flex:1 1 100%;width:auto;max-width:none}}
+#fluxoLab1940{background:linear-gradient(180deg,#221638,#170f2b)!important;border:2px solid #9b7cff!important;
+ border-radius:16px!important;padding:12px!important;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+#fluxoLab1940 h3{font-size:13px!important;text-transform:uppercase;letter-spacing:.06em;color:#ffe14a;margin:12px 0 6px!important}
+#fluxoLab1940 .parte{background:rgba(255,255,255,.04);border:1px solid #3b2d55;border-radius:10px;
+ padding:6px 9px!important;margin:6px 0!important;align-items:center}
+#fluxoLab1940 .parte b{flex:1 1 130px!important;font-size:13.5px}
+#fluxoLab1940 .nota1940{display:inline-flex;gap:2px}
+#fluxoLab1940 .nota1940 button{font-size:26px!important;padding:2px 3px!important;line-height:1;
+ transition:transform .12s ease}
+#fluxoLab1940 .nota1940 button:hover{transform:scale(1.3)}
+#fluxoLab1940 .nota-valor{min-width:36px;font-weight:900;font-size:14px}
+#fluxoLab1940 textarea{border:1.5px solid #6d5bb5!important;border-radius:10px!important;padding:9px!important}
+#fluxoLab1940 textarea:focus{outline:2px solid #ffe14a;border-color:#ffe14a!important}
+#fluxoLab1940 .pensamento{border-radius:12px!important;padding:9px 11px!important;font-size:13.5px!important}
+#fluxoLab1940 .pensamento:hover{border-color:#ffe14a!important}
+#fluxoLab1940 .enviar1940{background:linear-gradient(180deg,#2ee06f,#16a34a)!important;border-radius:12px!important;
+ padding:13px 16px!important;box-shadow:0 4px 14px rgba(34,197,94,.35)}
+#fluxoLab1940.fix0002-destaque{outline:3px solid #ffe14a;outline-offset:2px;
+ box-shadow:0 0 0 6px rgba(255,225,74,.25),0 6px 24px rgba(0,0,0,.45)}
+</style>
+<script id="fix0002-js">
+(function(){try{
+ if(window.__fix0002)return;window.__fix0002=1;
+ function moveJogada(){
+  if(innerWidth<=900)return;
+  var faixa=document.getElementById('faixaCurioso2341'),jjf=document.getElementById('jjf');
+  if(faixa&&jjf&&jjf.parentElement!==faixa)faixa.appendChild(jjf);
+ }
+ moveJogada();setInterval(moveJogada,500);
+}catch(e){}})();
+</script>
+
+<!-- latest v35 2027-01-02 -->
+<script>window.THOR_LATEST_VERSAO=35;document.title='THOR latest v35 · JOJO Haxball';</script>
