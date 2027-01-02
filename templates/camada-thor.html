@@ -892,7 +892,9 @@ obs.observe(document.body,{childList:true,subtree:true});
 agenda();
 }catch(e){}})();
 </script>
-<!-- fix0043-fluxo-pergunta-retruca-preview (jojos 02/01/2027 00:42)
+<!-- megapatch0055-responde-duvida-jogada (jojos 02/01/2027 00:52)
+     Botao THOR, responde (inclusive modal GOL) abre a duvida DELE sobre
+     a jogada/desenho atual, botoes em tempo real. Junto megapatch0055.
      Fluxo certo do feedback do plano, nesta ordem e nenhuma outra:
      1) PRIMEIRO o jojos pergunta ("por que tu fez isso?");
      2) THOR retruca/explica em portugues claro, sem coordenada;
@@ -918,10 +920,10 @@ agenda();
 #thorFluxo0042 .st{font-size:12px;color:#ffe14a;margin-top:9px;line-height:1.4}
 [data-fix0042-estrelas]{outline:3px solid #ffe14a!important;outline-offset:2px;border-radius:12px}
 </style>
-<script id="fix0043-fluxo-pergunta-retruca-preview">
+<script id="megapatch0055-responde-duvida-jogada">
 (function(){
 if(window.__thorFluxo0042)return;window.__thorFluxo0042=true;
-var NM=['GK','VL','PV'],historico=[],eventos=[],ocupado=false,assinatura='',etapa=1,leitura='',estrelas=[];
+var NM=['GK','VL','PV'],historico=[],eventos=[],ocupado=false,assinatura='',assinaturaPendente='',desdePendente=0,etapa=1,leitura='',estrelas=[],salvo=true;
 function cenaAtual(){try{
   if(typeof s!=='undefined'&&s&&s.a&&s.d&&s.b)return s;
   if(typeof GEN!=='undefined'&&GEN&&GEN.s&&GEN.s.a)return GEN.s;
@@ -937,6 +939,29 @@ function acoesTexto(){var out=[];try{
   if(ord&&ord.c)out.push(NM[ord.c.i]+' carrega a bola');
   if(ord)(ord.mv||[]).forEach(function(m,i){if(m)out.push(NM[i]+' corre sem bola');});
 }catch(e){}return out.slice(0,12);}
+function arredonda(v){
+  if(Array.isArray(v))return v.map(arredonda);
+  if(v&&typeof v==='object'){var o={};Object.keys(v).sort().forEach(function(k){o[k]=arredonda(v[k]);});return o;}
+  return typeof v==='number'?Math.round(v):v;
+}
+/* megapatch0055: assinatura do DESENHO inteiro, nao so da cena parada.
+   Mudou jogada/cena/desenho -> painel sai da etapa antiga e relê. */
+function assinaturaDesenho(){
+  var c=cenaAtual();if(!c)return '';
+  var bruto=null,jogadaDom='';
+  try{bruto=(typeof o!=='undefined')?arredonda(o):null;}catch(e){}
+  try{var jj=document.getElementById('jjf');jogadaDom=jj?(jj.textContent||'').replace(/\s+/g,' ').trim():'';}catch(e){}
+  return JSON.stringify([arredonda([c.a,c.d,c.b,c.own]),acoesTexto(),bruto,jogadaDom]);
+}
+function desenhoResumo(){
+  var a=acoesTexto();
+  return a.length?a.join(' → '):'ainda sem desenho marcado no campo';
+}
+function atualizaDesenhoNaEtapa1(){
+  var el=document.getElementById('thorFluxo0042');if(!el)return;
+  var d=el.querySelector('.desenho-atual');
+  if(d)d.textContent='Desenho que ele tá lendo agora: '+desenhoResumo()+'.';
+}
 /* estrelas escondidas ate a etapa 4 */
 function cardEstrelas(){
   var els=document.querySelectorAll('div,section,aside');
@@ -994,7 +1019,7 @@ function caixa(){
   return el;
 }
 function mostra(html){var el=caixa();el.innerHTML=html;return el;}
-async function servidor(modo,pergunta){
+async function servidor(modo,pergunta,temas){
   var c=cenaAtual();if(!c)throw new Error('ainda não li a cena do campo');
   var pt=function(q){return[Math.round(q.x),Math.round(q.y)];};
   var ctl=('AbortController' in window)?new AbortController():null;
@@ -1004,21 +1029,23 @@ async function servidor(modo,pergunta){
       headers:{'Content-Type':'application/json'},signal:ctl?ctl.signal:undefined,
       body:JSON.stringify({modo:modo,pergunta:pergunta||'',rodada:0,
         cena:{a:c.a.map(pt),d:c.d.map(pt),b:pt(c.b),own:(c.own!=null?c.own:null)},
-        acoes:acoesTexto(),historico:historico})});
+        acoes:acoesTexto(),historico:historico,temas:temas||[]})});
     if(!r.ok)throw new Error('servidor respondeu '+r.status+' (a função pode ainda estar publicando)');
     return await r.json();
   }catch(e){if(e&&e.name==='AbortError')throw new Error('servidor demorou demais pra responder');throw e;}
   finally{if(to)clearTimeout(to);}
 }
-async function guarda(){
-  var c=cenaAtual();if(!c)throw new Error('sem cena');
+async function guarda(snap){
+  var c=(snap&&snap.cena)||cenaAtual();if(!c)throw new Error('sem cena');
+  var hist=(snap&&snap.historico)||historico,ev=(snap&&snap.eventos)||eventos,
+      est=(snap&&snap.estrelas)||estrelas,leit=(snap&&snap.leitura)||leitura;
   var pt=function(q){return[q.x,q.y];};
   var frame={a:c.a.map(pt),d:c.d.map(pt),b:pt(c.b),own:c.own};
   var jogada={clientId:'thor-fluxo-'+Date.now(),titulo:'THOR livre · pergunta e retruca com o jojos',
     origem:'desafio',modo:'facil',resultado:'fim',versaoThor:'lab-thor-fluxo0042',
     dificuldadeAzul:'normal',passos:[]};
-  var tudo='APRENDIZADO-THOR-LIVRE '+JSON.stringify({aprendizado:'thor-fluxo0042',ordem:['jojos-pergunta','thor-retruca','jojos-botao','estrelas-opcionais'],leitura:leitura,eventos:eventos,estrelas:estrelas})
-    +' Conversa: '+historico.map(function(h){return(h.de==='jojos'?'jojos: ':'THOR: ')+h.texto;}).join(' | ');
+  var tudo='APRENDIZADO-THOR-LIVRE '+JSON.stringify({aprendizado:'thor-fluxo0050',ordem:['jojos-pergunta','thor-retruca','jojos-botao','estrelas-opcionais'],leitura:leit,eventos:ev,estrelas:est,desenho:(snap&&snap.desenho)||desenhoResumo()})
+    +' Conversa: '+hist.map(function(h){return(h.de==='jojos'?'jojos: ':'THOR: ')+h.texto;}).join(' | ');
   for(var i=0;i<tudo.length&&jogada.passos.length<12;i+=240)
     jogada.passos.push({passo:jogada.passos.length+1,frames:[frame],fim:null,resumo:tudo.slice(i,i+240)});
   var r=await fetch('/api/thor-review/jogadas-salvas',{method:'POST',credentials:'same-origin',
@@ -1031,21 +1058,23 @@ function etapa1(){
   etapa=1;escondeEstrelas();
   var el=mostra('<b class="tit">🧠 THOR — pergunta primeiro, jojos</b>'
     +'<div class="passo">1 de 4 · tua pergunta</div>'
-    +'<p class="perg">Olha o plano dele no campo e pergunta o que tu quiser. Ex.: “por que tu fez isso?” Ele retruca e explica, tu responde no botão, e só depois vêm as estrelas.</p>'
+    +'<p class="perg">Fala o que tu viu do desenho e pergunta. Ex.: “o que tu viu do meu desenho, entendeu tudo?” Ele lê o desenho atual, retruca, tu responde no botão, e só depois vêm as estrelas.</p>'
+    +'<p class="perg desenho-atual"></p>'
     +'<div class="ops"></div>'
     +'<div class="linha"><input type="text" placeholder="Por que tu fez isso?">'
     +'<button type="button" class="enviar">Perguntar</button></div>'
     +'<div class="st"></div>');
   var ops=el.querySelector('.ops'),input=el.querySelector('input'),st=el.querySelector('.st');
-  ['Por que tu fez isso?','Por que esse passe?','E se o azul colar em ti?'].forEach(function(txt){
+  atualizaDesenhoNaEtapa1();
+  ['THOR, vc entendeu a jogada?','THOR, tira tua dúvida dessa jogada','O que tu viu do meu desenho? Entendeu tudo?','Por que tu fez isso?','O posicionamento do vermelho tá bom?','Por que tu criou essa jogada? Qual teu pensamento?'].forEach(function(txt){
     var b=document.createElement('button');b.type='button';b.textContent=txt;
-    b.onclick=function(){input.value=txt;el.querySelector('.enviar').click();};
+    b.onclick=function(){if(txt.indexOf('entendeu a jogada')>=0){abreOpiniaoJogada('painel');return;}if(txt.indexOf('tira tua dúvida')>=0){abreDuvidaJogada('painel');return;}if(txt.indexOf('criou essa jogada')>=0){abrePensamento('painel',[]);return;}input.value=txt;el.querySelector('.enviar').click();};
     ops.appendChild(b);
   });
   function pergunta(){
     var t=(input.value||'').trim();if(!t||ocupado)return;
     if(!cenaAtual()){st.textContent='Monta ou cria uma jogada no campo primeiro que eu leio a cena.';return;}
-    ocupado=true;historico.push({de:'jojos',texto:t});
+    ocupado=true;salvo=false;historico.push({de:'jojos',texto:t});
     eventos.push({tipo:'pergunta-jojos',texto:t});
     st.textContent='THOR lendo o plano e retrucando…';
     servidor('pergunta-jojos',t).then(function(d){
@@ -1058,7 +1087,7 @@ function etapa1(){
   el.querySelector('.enviar').onclick=pergunta;
   input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();pergunta();}});
 }
-function etapa23(d){
+function etapa23(d,opts){opts=opts||{};
   etapa=2;leitura=d.leitura||'';
   var explicacao=(d.resposta||'').trim();
   var retruca=(d.pergunta||'').trim();
@@ -1066,8 +1095,8 @@ function etapa23(d){
   if(!texto)texto='Li o plano. Me diz onde tu achou estranho que eu explico melhor.';
   historico.push({de:'thor',texto:texto,tipo:d.tipo||''});
   eventos.push({tipo:'thor-retruca',texto:texto,leitura:leitura});
-  var el=mostra('<b class="tit">🧠 THOR retrucou</b>'
-    +'<div class="passo">2 de 4 · ele explicou · 3 de 4 · responde no botão</div>'
+  var el=mostra('<b class="tit">'+(opts.titulo||'🧠 THOR retrucou')+'</b>'
+    +'<div class="passo">'+(opts.passo||'2 de 4 · ele explicou · 3 de 4 · responde no botão')+'</div>'
     +'<p class="perg"></p><div class="ops"></div><div class="st">Escolhe um botão. As estrelas só aparecem depois disso.</div>');
   el.querySelector('.perg').textContent=texto;
   var ops=el.querySelector('.ops');
@@ -1083,6 +1112,61 @@ function etapa23(d){
     ops.appendChild(b);
   });
 }
+
+function fechaModalGol(botao){
+  var n=botao;
+  for(var i=0;i<8&&n;i++,n=n.parentElement){
+    var t=(n.textContent||'');
+    if(/Próximo desafio|Proximo desafio/.test(t)&&/GOL|pontos|avaliação|avaliacao/i.test(t)){
+      n.style.display='none';return true;
+    }
+  }
+  return false;
+}
+function abreThorJogada(modo,origem,botao,temas){
+  var opiniao=(modo==='opiniao-jogada');var pensamento=(modo==='pensamento-criacao');
+  if(ocupado)return;
+  if(botao)fechaModalGol(botao);
+  if(!cenaAtual()){
+    var el0=mostra('<b class="tit">🧠 THOR — dúvida da jogada</b>'
+      +'<div class="passo">lendo a jogada atual</div>'
+      +'<p class="perg">Ainda não li uma jogada no campo. Cria ou desenha a jogada que eu tiro minha dúvida dela mesma, com botões na hora.</p>'
+      +'<div class="ops"><button type="button" class="tentar">Tentar de novo</button></div>');
+    el0.querySelector('.tentar').onclick=function(){abreThorJogada(modo,origem,null,temas);};
+    el0.scrollIntoView({behavior:'smooth',block:'center'});return;
+  }
+  /* conversa antiga nao fica stuck: tenta guardar, painel ja abre na jogada atual */
+  if(historico.length&&!salvo){
+    var snap={cena:cenaAtual(),historico:historico.slice(),eventos:eventos.slice(),
+      estrelas:estrelas.slice(),leitura:leitura,desenho:desenhoResumo()};
+    guarda(snap).catch(function(){});
+  }
+  assinatura=assinaturaDesenho();assinaturaPendente='';
+  historico=[];estrelas=[];leitura='';salvo=false;etapa=2;
+  eventos=[{tipo:pensamento?'thor-pensamento-criacao':opiniao?'thor-opiniao-jogada':'thor-responde-abriu-duvida-jogada',origem:origem||'botao',temas:temas||[],desenho:desenhoResumo(),acoes:acoesTexto()}];
+  ocupado=true;
+  var el=mostra('<b class="tit">🧠 THOR — dúvida dessa jogada</b>'
+    +'<div class="passo">ele tá lendo o desenho/jogada atual</div>'
+    +'<p class="perg desenho-atual"></p><div class="st">Lendo a jogada e montando a dúvida dele com os botões…</div>');
+  atualizaDesenhoNaEtapa1();
+  el.scrollIntoView({behavior:'smooth',block:'center'});
+  servidor(modo,'',temas).then(function(d){
+    ocupado=false;
+    etapa23(d,pensamento?{titulo:'🧠 THOR — por que criei essa jogada',passo:'pensamento dele · me ensina no botão',rodape:'Responde no botão e me ensina. Vai pra mente dele com recibo.'}:opiniao?{titulo:'🧠 THOR — entendi a jogada?',passo:'opinião dele, curta · tu só responde no botão',rodape:'Sem textão: escolhe um botão. As estrelas só aparecem depois disso.'}:{titulo:'🧠 THOR — dúvida dessa jogada',passo:'dúvida dele sobre a jogada · responde no botão',rodape:'Responde no botão que nasceu dessa dúvida. As estrelas só aparecem depois disso.'});
+    var el2=document.getElementById('thorFluxo0042');
+    if(el2)el2.scrollIntoView({behavior:'smooth',block:'center'});
+  }).catch(function(e){
+    ocupado=false;
+    var el3=mostra('<b class="tit">🧠 THOR — dúvida dessa jogada</b>'
+      +'<div class="passo">servidor não respondeu</div>'
+      +'<p class="perg">Não consegui falar com o servidor: '+e.message+'. Sem servidor eu não invento dúvida de pool.</p>'
+      +'<div class="ops"><button type="button" class="tentar">Tentar de novo</button></div>');
+    el3.querySelector('.tentar').onclick=function(){abreThorJogada(modo,origem,null,temas);};
+  });
+}
+function abreDuvidaJogada(origem,botao){abreThorJogada('duvida-jogada',origem,botao);}
+function abreOpiniaoJogada(origem,botao){abreThorJogada('opiniao-jogada',origem,botao);}
+function abrePensamento(origem,temas){abreThorJogada('pensamento-criacao',origem,null,temas||[]);}
 function etapa4(){
   etapa=4;
   var tem=mostraEstrelas();
@@ -1098,7 +1182,7 @@ function etapa4(){
     eventos.push({tipo:pulou?'estrelas-puladas':'estrelas-finalizadas',estrelas:estrelas});
     st.textContent='Guardando na mente dele…';
     guarda().then(function(){
-      ocupado=false;
+      ocupado=false;salvo=true;
       st.textContent='✓ Foi pra mente dele com recibo: tua pergunta, a retruca dele, teu botão'+(estrelas.length?', as estrelas':'')+'. Entra na absorção das 04:00 — ele aprende na reflexão, não na hora.';
       el.querySelectorAll('button').forEach(function(b){b.disabled=true;});
     }).catch(function(e){
@@ -1109,6 +1193,18 @@ function etapa4(){
   el.querySelector('.guardar').onclick=function(){fim(false);};
   el.querySelector('.pular').onclick=function(){fim(true);};
 }
+function resetaProDesenhoNovo(sig){
+  /* conversa antiga nao some sem tentar guardar: snapshot vai pra mente,
+     painel ja abre no desenho novo sem ficar stuck na etapa antiga. */
+  if(historico.length&&!salvo){
+    var snap={cena:cenaAtual(),historico:historico.slice(),eventos:eventos.slice(),
+      estrelas:estrelas.slice(),leitura:leitura,desenho:desenhoResumo()};
+    guarda(snap).catch(function(){});
+  }
+  assinatura=sig;assinaturaPendente='';historico=[];estrelas=[];leitura='';salvo=true;
+  eventos=[{tipo:'desenho-mudou',desenho:desenhoResumo(),acoes:acoesTexto()}];
+  etapa1();
+}
 function vigia(){
   var el=document.getElementById('thorFluxo0042');
   if(!el||!document.body.contains(el)||el.style.display==='none'){
@@ -1117,14 +1213,52 @@ function vigia(){
     return;
   }
   escondeEstrelas();
-  var c=cenaAtual();if(!c||ocupado||etapa>1)return;
-  var sig=JSON.stringify([c.a,c.d,c.b,c.own,acoesTexto()]);
-  if(sig!==assinatura){
-    assinatura=sig;historico=[];estrelas=[];
-    eventos=[{tipo:'cena-escolhida',acoes:acoesTexto()}];
-    etapa1();
+  var rodando=false;try{rodando=!!busy;}catch(e){}
+  if(rodando||ocupado)return; /* preview/jogada rodando ou servidor: nao reseta no meio */
+  var sig=assinaturaDesenho();if(!sig)return;
+  if(!assinatura){assinatura=sig;atualizaDesenhoNaEtapa1();return;}
+  if(sig===assinatura){assinaturaPendente='';return;}
+  /* debounce: desenho ainda sendo mexido nao pisca o painel */
+  if(sig!==assinaturaPendente){assinaturaPendente=sig;desdePendente=Date.now();return;}
+  if(Date.now()-desdePendente<600)return;
+  if(etapa===1){
+    var input=el.querySelector('input');
+    var digitando=input&&document.activeElement===input&&(input.value||'').trim();
+    assinatura=sig;assinaturaPendente='';
+    eventos=[{tipo:'desenho-mudou',desenho:desenhoResumo(),acoes:acoesTexto()}];
+    if(digitando)atualizaDesenhoNaEtapa1(); /* nao apaga o que ele ta escrevendo */
+    else etapa1();
+    return;
   }
+  resetaProDesenhoNovo(sig); /* etapa 2/3/4 antiga nunca fica stuck */
 }
+
+/* megapatch0055: QUALQUER botao "THOR, responde" (painel direito, modal GOL/
+   proximo desafio, popout) abre a duvida dele da jogada em si.
+   Captura antes do handler velho pra nao abrir resposta pronta/coordenada. */
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('button');if(!b)return;
+  if(b.closest&&b.closest('#thorFluxo0042'))return;
+  var bt=(b.textContent||'').replace(/\s+/g,' ').trim();
+  var ehOpiniao=/THOR,?\s*(vc|você|voce)\s+entendeu a jogada/i.test(bt);
+  if(!ehOpiniao&&!/THOR,\s*responde/i.test(bt))return;
+  e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();
+  var origem=/Próximo desafio|GOL/i.test((b.parentElement&&b.parentElement.textContent)||'')?'modal-gol':(ehOpiniao?'botao-entendeu-jogada':'botao-thor-responde');
+  if(ehOpiniao)abreOpiniaoJogada(origem,b);else abreDuvidaJogada(origem,b);
+},true);
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('button');if(!b)return;
+  if(!/THOR,\s*cria essa jogada/i.test(b.textContent||''))return;
+  var temas=[];document.querySelectorAll('button').forEach(function(x){
+    var t=(x.textContent||'').replace(/\s+/g,' ').trim();
+    if(/Dúvida de|Saída do GK/i.test(t)&&(x.classList.contains('on')||x.getAttribute('aria-pressed')==='true'||/amarel|selected|ativo/i.test(x.className||'')))temas.push(t.replace(/^[^A-Za-zÀ-ÿ]+/,''));});
+  var sigAntes=assinaturaDesenho(),tentativas=0;
+  var espera=setInterval(function(){tentativas++;
+    var criou=/THOR criou a cena/i.test(document.body.textContent||'');
+    if((criou||assinaturaDesenho()!==sigAntes)&&cenaAtual()){clearInterval(espera);setTimeout(function(){abrePensamento('criou-jogada',temas.slice(0,2));},400);}
+    if(tentativas>40)clearInterval(espera);
+  },500);
+},true);
 caixa();etapa1();
 new MutationObserver(function(){vigia();}).observe(document.body,{childList:true,subtree:true});
 setInterval(vigia,1000);
@@ -1145,12 +1279,12 @@ document.addEventListener('click',function(e){
 })();
 </script>
 
-<script id="fix0043-preview-nao-apaga">
+<script id="megapatch0055-preview-nao-apaga">
 /* fix0043 (jojos 02/01/2027 00:43): clicar pre-visualizar ou na tela
    apaga tudo dele - nao pode. Preview roda sem consumir/apagar plano
    nem linhas; clicar na tela nao limpa a jogada dele. So camada latest. */
 (function(){
-if(window.__thorPreview0043)return;window.__thorPreview0043=true;
+if(window.__thorPreview0052)return;window.__thorPreview0052=true;
 var snap=null,limpezaExplicitaAte=0,previewAte=0,restaurando=false;
 function copiaSegura(v){try{return JSON.parse(JSON.stringify(v));}catch(e){return null;}}
 function temAcao(oo){try{return !!(oo&&(oo.k||oo.c||(oo.mv||[]).some(Boolean)||(oo.acoes||[]).length));}catch(e){return false;}}

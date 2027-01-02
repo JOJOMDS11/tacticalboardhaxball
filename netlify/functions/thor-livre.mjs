@@ -60,7 +60,7 @@ function leCena(cena) {
 }
 
 function leitura(L, acoes) {
-  let t = 'bola com o ' + NM[L.dono] + ', azul mais perto ' + perto(L.pressao) + ' dele';
+  let t = 'bola com o ' + NM[L.dono] + ', azul ' + perto(L.pressao) + ' dele';
   t += '; ' + NM[L.livre.i] + ' é o companheiro mais livre (' + L.livre.lado + ')';
   if (acoes && acoes.length) t += '; jogada: ' + acoes.map(x => semCoordenada(x, 60)).join(', ');
   return t;
@@ -73,6 +73,11 @@ function candidatos(L, acoes, seed) {
   const c = [];
   const add = (tipo, força, perguntas, ops) => c.push({ tipo, força, pergunta: escolhe(perguntas, seed + tipo.length), ops });
   const txtAcoes = (acoes || []).join(' ').toLowerCase();
+  if (acoes && acoes.length >= 2)
+    add('desenho-jogada', 97, [
+      'Li tua jogada na ordem: ' + acoes.map(x => semCoordenada(x, 60)).join(', depois ') + '. Minha dúvida é a ordem: por que esse passo vem antes do outro, e não o contrário?',
+      'Teu desenho é: ' + acoes.map(x => semCoordenada(x, 60)).join(', depois ') + '. Se o azul ler o primeiro passo, qual é teu plano B sem refazer tudo?'],
+      ['A ordem atrai o azul primeiro', 'A ordem ganha tempo pro passe', 'Se lerem, viro o jogo', 'A ordem foi no instinto']);
   if (txtAcoes.includes('gk') && (txtAcoes.includes('passa') || txtAcoes.includes('passe')))
     add('passe-gk', 90, [
       'Tu voltou a bola pro GK. O que tu viu que te fez preferir recomeçar por ele em vez de sair pra frente?',
@@ -179,14 +184,82 @@ function followUp(L, historico, seed) {
   return { tipo: prox.tipo, pergunta: cit + 'Entendi. E aí, ' + prox.pergunta.charAt(0).toLowerCase() + prox.pergunta.slice(1), ops: prox.ops };
 }
 
-function explica(L, acoes, perguntaJojos) {
+// fix0050: a pergunta do jojos manda no tema. Posicionamento do vermelho
+// responde VERMELHO primeiro (azul so contexto curto); desenho ele narra
+// o desenho atual. Nunca repetir frase nem falar de outro assunto.
+function temaPergunta(q) {
+  const t = limpa(q, 300).toLowerCase();
+  if (/posicionamento|posi[cç][aã]o|vermelho|red/.test(t)) return 'posicionamento-vermelho';
+  if (/desenho|entendeu|o que (tu )?viu|viu do meu/.test(t)) return 'desenho';
+  if (/parede/.test(t)) return 'parede';
+  if (/chut|finaliz/.test(t)) return 'chute';
+  if (/pass|tabela|tocar/.test(t)) return 'passe';
+  if (/gk azul|goleiro azul/.test(t)) return 'gk-azul';
+  return 'geral';
+}
+function explicaPosicionamentoVermelho(L, cena) {
+  const a = cena.a;
+  const pares = [[0,1],[0,2],[1,2]].map(([i,j]) => ({ i, j, d: dist(a[i], a[j]) }));
+  const colados = pares.filter(x => x.d < 90);
+  const largura = Math.max(...a.map(p => p[1])) - Math.min(...a.map(p => p[1]));
+  const profundidade = Math.max(...a.map(p => p[0])) - Math.min(...a.map(p => p[0]));
+  const partes = ['Falando do vermelho primeiro: GK ' + onde(a[0]) + ', VL ' + onde(a[1]) + ' e PV ' + onde(a[2]) + '.'];
+  if (colados.length) partes.push('Tem gente colada: ' + colados.map(x => NM[x.i] + ' e ' + NM[x.j]).join(', ') + ' — aí um passe só marca os dois, falta abrir espaço entre eles.');
+  else partes.push('Ninguém tá colado em ninguém, o espaçamento entre os três tá respirando.');
+  partes.push(largura > 180 ? 'Na largura eles ocupam bem o campo, tem linha de passe pros dois lados.'
+    : 'Na largura eles tão estreitos, quase na mesma faixa — abrir um pra cima e outro pra baixo ajuda.');
+  partes.push(profundidade > 180 ? 'Na profundidade também tá escalonado, não estão todos na mesma linha.'
+    : 'Na profundidade eles tão quase na mesma linha, falta um ficar atrás pra cobertura e outro espetar na frente.');
+  partes.push(L.dono === 0 ? 'O GK tá com a bola atrás de todo mundo, então a saída dele é quem manda no posicionamento.' : L.cobertura ? 'Atrás do dono da bola tem cobertura, se perder não fica vendido.'
+    : 'Atrás do dono da bola não tem cobertura: se perder aí, fica vendido.');
+  partes.push('O azul entra só nisso: ele tá ' + perto(L.pressao) + ' do ' + NM[L.dono] + ', então o vermelho mais livre pra sair é o ' + NM[L.livre.i] + ' ' + L.livre.lado + '.');
+  const bom = !colados.length && largura > 140 && profundidade > 140;
+  partes.push(bom ? 'No geral: posicionamento do vermelho tá bom. Tu concorda ou mexeria alguém?'
+                   : 'No geral: dá pra melhorar o posicionamento do vermelho. Tu mexeria quem primeiro?');
+  return partes.join(' ');
+}
+function explicaDesenho(L, acoes) {
+  const partes = [];
+  if (acoes && acoes.length) {
+    partes.push('Vi teu desenho sim. Na ordem: ' + acoes.map(x => semCoordenada(x, 60)).join(', depois ') + '.');
+    const txt = acoes.join(' ').toLowerCase();
+    if (txt.includes('corre')) partes.push('O movimento sem bola é quem abre o espaço antes do passe chegar.');
+    if (txt.includes('pass')) partes.push('O passe tira a bola da pressão e deixa quem recebe de frente pra decidir.');
+    if (txt.includes('chut')) partes.push('O chute fecha a jogada enquanto o GK azul ainda tá se ajeitando.');
+    if (txt.includes('parede')) partes.push('A parede entra como terceiro homem pra bola voltar em ângulo melhor.');
+  } else {
+    partes.push('Ainda não tem desenho marcado pra eu ler. Marca a jogada no campo que eu falo o que vi, passo a passo.');
+  }
+  partes.push('Entendi a ideia. Onde tu acha que eu posso ter lido errado?');
+  return partes.join(' ');
+}
+function explica(L, acoes, perguntaJojos, cena) {
+  const tema = temaPergunta(perguntaJojos);
+  if (tema === 'posicionamento-vermelho' && cena) return explicaPosicionamentoVermelho(L, cena);
+  if (tema === 'desenho') return explicaDesenho(L, acoes);
   const partes = [];
   partes.push('Fiz isso lendo a cena assim: ' + leitura(L, acoes) + '.');
-  if (L.pressao < 110) partes.push('O azul tava ' + perto(L.pressao) + ' do ' + NM[L.dono] + ', então a primeira ideia era não perder a bola ali, porque atrás ' + (L.cobertura ? 'tinha cobertura mas o contra-ataque vinha rápido' : 'não tinha ninguém cobrindo') + '.');
-  partes.push('O ' + NM[L.livre.i] + ' era quem tava mais livre, então o caminho natural era sair por ele ' + L.livre.lado + (L.gkForaCentro ? ', aínda mais com o GK azul fora do centro' : '') + '.');
-  if (L.parede) partes.push('A parede entrava como terceiro homem pra bola voltar num ângulo melhor.');
+  if (tema === 'parede') partes.push(L.parede || (acoes||[]).join(' ').toLowerCase().includes('parede')
+    ? 'A parede entrava como terceiro homem: a bola bate e volta num ângulo que o azul não espera.'
+    : 'Nessa cena a parede não era o caminho: o companheiro livre já dava a saída limpa.');
+  else if (tema === 'chute') partes.push(L.gkForaCentro
+    ? 'O chute fazia sentido porque o GK azul tava fora do centro, tinha canto aberto.'
+    : 'O chute era a janela que tinha, mesmo com o GK azul bem posto.');
+  else if (tema === 'passe') partes.push('O passe era pra tirar a bola de onde o azul tava ' + perto(L.pressao) + ' e botar no ' + NM[L.livre.i] + ', que tava mais livre ' + L.livre.lado + '.');
+  else if (tema === 'gk-azul') partes.push(L.gkForaCentro
+    ? 'O GK azul tava fora do centro do gol, então atacar o canto aberto era a leitura.'
+    : 'O GK azul tava bem posto no centro, por isso a ideia era puxar ele antes de finalizar.');
+  else {
+    if (L.pressao < 110) partes.push('O azul tava ' + perto(L.pressao) + ' do ' + NM[L.dono] + ', então a primeira ideia era não perder a bola ali, porque atrás ' + (L.cobertura ? 'tinha cobertura, mas o contra-ataque vinha rápido' : 'não tinha ninguém cobrindo') + '.');
+    partes.push('O ' + NM[L.livre.i] + ' era quem tava mais livre, então o caminho natural era sair por ele ' + L.livre.lado + '.');
+  }
   partes.push('Se tu faria diferente, me diz onde: é aí que eu mais aprendo.');
   return partes.join(' ');
+}
+function opsDaExplicacao(tema) {
+  if (tema === 'posicionamento-vermelho') return ['Tá bom assim', 'Abrir mais a largura', 'Falta cobertura atrás', 'Eu mexeria o VL'];
+  if (tema === 'desenho') return ['Entendeu tudo', 'Leu errado um passo', 'Faltou ver o movimento', 'Outro desenho agora'];
+  return ['Entendi, faz sentido', 'Não concordo', 'Isso eu não faria', 'Outro cenário'];
 }
 
 
@@ -260,15 +333,63 @@ export async function handler(event) {
     return json(200, { fonte: 'thor-livre-servidor', modelo: 'geração-local-sem-api',
       leitura: leitura(L, acoes), duvida: esc2.pergunta, ops: esc2.ops, tipo: esc2.tipo, semMolde: true });
   }
+  if (body.modo === 'pensamento-criacao') {
+    const temas=(Array.isArray(body.temas)?body.temas:[]).slice(0,2).map(x=>semCoordenada(x,40)).filter(Boolean);
+    const temaTxt=temas.length?temas.join(' + '):'a jogada';
+    const desenhoTxt3=acoes.length?acoes.map(x=>semCoordenada(x,60)).join(', depois '):'cena montada, plano ainda guardado';
+    const risco=L.pressao<90?'azul colado no '+NM[L.dono]:(!L.cobertura&&L.dono!==0?'sem cobertura atrás':NM[L.marcado.i]+' marcado de perto');
+    return json(200,{fonte:'thor-livre-servidor',modelo:'geração-local-sem-api',leitura:leitura(L,acoes),
+      resposta:'Criei '+temaTxt+' porque quero testar minha maior dificuldade aí. Meu pensamento: bola com o '+NM[L.dono]+', azul '+perto(L.pressao)+' dele, e o '+NM[L.livre.i]+' livre '+L.livre.lado+'. Montei assim pra ver se saio da pressão sem perder a bola. Desenho: '+desenhoTxt3+'. Onde acho que posso errar: '+risco+'. Me ensina: meu pensamento tá certo?',
+      pergunta:'Meu pensamento tá certo ou tu faria diferente?',
+      ops:['Pensamento certo','Errado: sai pelo livre','Errado: segura mais','Errado: usa a parede'],tipo:'pensamento-criacao'});
+  }
+  if (body.modo === 'opiniao-jogada') {
+    // Opiniao curta dele, sem backseat/textao: veredito + um motivo + botoes.
+    const desenhoTxt2 = acoes.length ? acoes.map(x => semCoordenada(x, 60)).join(', depois ') : '';
+    const riscos = [];
+    if (L.pressao < 90) riscos.push('azul colado no ' + NM[L.dono]);
+    if (!L.cobertura && L.dono !== 0) riscos.push('sem cobertura atrás');
+    if (L.marcado.azulPerto < 80) riscos.push(NM[L.marcado.i] + ' marcado de perto');
+    const pontos = [];
+    if (L.livre.azulPerto > 200) pontos.push(NM[L.livre.i] + ' livre ' + L.livre.lado);
+    if (L.gkForaCentro) pontos.push('GK azul fora do centro');
+    if (acoes.length >= 2) pontos.push('ordem do desenho clara');
+    const veredito = riscos.length >= 2 ? 'Entendi, mas acho arriscada.'
+      : riscos.length === 1 ? 'Entendi. Boa, com um risco.'
+      : 'Entendi. Achei boa.';
+    const motivo = (desenhoTxt2 ? 'Vi: ' + desenhoTxt2 + '. ' : 'Vi a cena parada. ')
+      + (pontos.length ? 'A favor: ' + pontos.join(', ') + '. ' : '')
+      + (riscos.length ? 'Cuidado: ' + riscos.join(', ') + '.' : 'Nada me assustou nela.');
+    return json(200, {
+      fonte: 'thor-livre-servidor', modelo: 'geração-local-sem-api',
+      leitura: leitura(L, acoes), resposta: veredito + ' ' + motivo,
+      pergunta: 'Tu concorda com a minha opinião?',
+      ops: ['Concordo', 'Discordo, tá segura', 'Discordo, tá arriscada', 'Muda um passo só'],
+      tipo: 'opiniao-jogada',
+    });
+  }
+  if (body.modo === 'duvida-jogada') {
+    const jaFeitas3 = new Set(historico.filter(h => h.tipo).map(h => h.tipo));
+    const cand3 = candidatos(L, acoes, seed);
+    const esc3 = cand3.find(x => !jaFeitas3.has(x.tipo)) || cand3[0];
+    const desenhoTxt = acoes.length ? acoes.map(x => semCoordenada(x, 60)).join(', depois ') : 'a cena parada, ainda sem desenho marcado';
+    return json(200, {
+      fonte: 'thor-livre-servidor', modelo: 'geração-local-sem-api',
+      leitura: leitura(L, acoes),
+      resposta: 'Li a jogada em si: ' + desenhoTxt + '. Bola com o ' + NM[L.dono] + ', azul ' + perto(L.pressao) + ' dele, e o ' + NM[L.livre.i] + ' é o companheiro mais livre ' + L.livre.lado + '.',
+      pergunta: esc3.pergunta, ops: esc3.ops, tipo: esc3.tipo,
+      alternativas: cand3.slice(0, 4).map(x => x.tipo),
+    });
+  }
   const modo = body.modo === 'pergunta-jojos' ? 'pergunta-jojos'
     : historico.some(h => h.de === 'jojos') ? 'followup' : 'dúvida';
   if (modo === 'pergunta-jojos') {
     return json(200, {
       fonte: 'thor-livre-servidor', modelo: 'geração-local-sem-api',
       leitura: leitura(L, acoes),
-      resposta: explica(L, acoes, body.pergunta),
+      resposta: explica(L, acoes, body.pergunta, cena),
       pergunta: 'Tu concorda com essa leitura ou faria diferente?',
-      ops: ['Entendi, faz sentido', 'Não concordo', 'Issó eu não faria', 'Outro cenário'],
+      ops: opsDaExplicacao(temaPergunta(body.pergunta)),
       tipo: 'explicação',
     });
   }
