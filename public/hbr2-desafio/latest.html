@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Play the Haxball Daily Challenge: one daily tactical puzzle, plan 3 moves, score, share your result and come back tomorrow. Günlük haxball meydan okuma ve taktik bulmaca; desafio diário de Haxball e desafío diario."><meta name="keywords" content="haxball replay, haxball challenge, haxball challenger, haxball IA, haxball AI, haxball tactics, haxball tática, replay analyzer, haxball 3v3, futsal haxball"><link rel="canonical" href="https://haxballboard.netlify.app/desafios"><meta property="og:title" content="JOJO Haxball — Desafio de replay 3v3"><meta property="og:description" content="Monte a jogada e faça gol contra a defesa azul. Haxball replay challenge grátis."><meta property="og:type" content="website"><meta property="og:url" content="https://haxballboard.netlify.app/desafios"><script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"JOJO Haxball Desafio","url":"https://haxballboard.netlify.app/desafios","genre":"Sports","gamePlatform":"Web browser","description":"Haxball replay challenge 3v3 contra a defesa azul do THOR"}</script><meta property="og:site_name" content="JOJO Haxball"><meta property="og:locale" content="pt_BR"><meta property="og:image" content="https://haxballboard.netlify.app/favicon.svg"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Haxball Replay Challenge · JOJO Haxball"><meta name="twitter:description" content="Desafio de replay 3v3 contra a IA azul do THOR."><meta name="robots" content="index,follow,max-image-preview:large"><title>THOR latest v40 · JOJO Haxball</title>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Play the Haxball Daily Challenge: one daily tactical puzzle, plan 3 moves, score, share your result and come back tomorrow. Günlük haxball meydan okuma ve taktik bulmaca; desafio diário de Haxball e desafío diario."><meta name="keywords" content="haxball replay, haxball challenge, haxball challenger, haxball IA, haxball AI, haxball tactics, haxball tática, replay analyzer, haxball 3v3, futsal haxball"><link rel="canonical" href="https://haxballboard.netlify.app/desafios"><meta property="og:title" content="JOJO Haxball — Desafio de replay 3v3"><meta property="og:description" content="Monte a jogada e faça gol contra a defesa azul. Haxball replay challenge grátis."><meta property="og:type" content="website"><meta property="og:url" content="https://haxballboard.netlify.app/desafios"><script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"JOJO Haxball Desafio","url":"https://haxballboard.netlify.app/desafios","genre":"Sports","gamePlatform":"Web browser","description":"Haxball replay challenge 3v3 contra a defesa azul do THOR"}</script><meta property="og:site_name" content="JOJO Haxball"><meta property="og:locale" content="pt_BR"><meta property="og:image" content="https://haxballboard.netlify.app/favicon.svg"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Haxball Replay Challenge · JOJO Haxball"><meta name="twitter:description" content="Desafio de replay 3v3 contra a IA azul do THOR."><meta name="robots" content="index,follow,max-image-preview:large"><title>THOR latest v41 · JOJO Haxball</title>
 <script>/* aud36 cedo: fora do site, API nao chama (sem CORS/404 no preview) */
 (()=>{const noSite=/haxballboard\.netlify\.app$/.test(location.hostname)||location.hostname==='localhost';
  if(noSite||window.__aud36fetch)return;window.__aud36fetch=1;
@@ -8697,7 +8697,7 @@ obs.observe(document.body,{childList:true,subtree:true});
 agenda();
 }catch(e){}})();
 </script>
-<!-- fix0116-painel-sempre-faixa (jojos 02/01/2027 00:52)
+<!-- megapatch0055-responde-duvida-jogada (jojos 02/01/2027 00:52)
      Botao THOR, responde (inclusive modal GOL) abre a duvida DELE sobre
      a jogada/desenho atual, botoes em tempo real. Junto megapatch0055.
      Fluxo certo do feedback do plano, nesta ordem e nenhuma outra:
@@ -8709,8 +8709,7 @@ agenda();
      Junto fix0041: painel sempre visivel na faixa, duvida ou erro com
      tentar de novo, nunca some. So camada latest; base/v13 intocados. -->
 <style id="fix0042-css">
-html,body{height:auto!important;min-height:100%!important;overflow-y:auto!important;overflow-x:hidden!important}
-#thorFluxo0042{border:2px solid #9b7cff;border-radius:14px;background:#17102b;padding:12px;color:#f6f3ff;text-align:left;box-sizing:border-box;flex:1 1 340px;min-width:min(340px,100%);max-width:100%;position:relative;z-index:6;height:auto;max-height:none;overflow:visible;visibility:visible!important;opacity:1!important}
+#thorFluxo0042{border:2px solid #9b7cff;border-radius:14px;background:#17102b;padding:12px;color:#f6f3ff;text-align:left;box-sizing:border-box;flex:1 1 420px;min-width:min(420px,100%);max-width:100%}
 #thorFluxo0042 b.tit{display:block;font-size:15px;margin-bottom:4px}
 #thorFluxo0042 .passo{font-size:11px;font-weight:900;letter-spacing:.06em;color:#ffe14a;text-transform:uppercase;margin-bottom:6px}
 #thorFluxo0042 .perg{font-size:15px;line-height:1.45;margin:0 0 10px;overflow-wrap:anywhere;white-space:pre-wrap}
@@ -8726,7 +8725,7 @@ html,body{height:auto!important;min-height:100%!important;overflow-y:auto!import
 #thorFluxo0042 .st{font-size:12px;color:#ffe14a;margin-top:9px;line-height:1.4}
 [data-fix0042-estrelas]{outline:3px solid #ffe14a!important;outline-offset:2px;border-radius:12px}
 </style>
-<script id="fix0116-painel-sempre-faixa">
+<script id="megapatch0055-responde-duvida-jogada">
 (function(){
 if(window.__thorFluxo0042)return;window.__thorFluxo0042=true;
 var NM=['GK','VL','PV'],historico=[],eventos=[],ocupado=false,assinatura='',assinaturaPendente='',desdePendente=0,etapa=1,leitura='',estrelas=[],salvo=true;
@@ -8750,7 +8749,7 @@ function arredonda(v){
   if(v&&typeof v==='object'){var o={};Object.keys(v).sort().forEach(function(k){o[k]=arredonda(v[k]);});return o;}
   return typeof v==='number'?Math.round(v):v;
 }
-/* fix0116: assinatura do DESENHO inteiro, nao so da cena parada.
+/* megapatch0055: assinatura do DESENHO inteiro, nao so da cena parada.
    Mudou jogada/cena/desenho -> painel sai da etapa antiga e relê. */
 function assinaturaDesenho(){
   var c=cenaAtual();if(!c)return '';
@@ -8810,52 +8809,15 @@ function faixa(){
   if(velho&&velho.parentNode)return{host:velho.parentNode,after:velho};
   return{host:document.body,after:null};
 }
-function painelVisivel(el){
-  if(!el||!document.body.contains(el))return false;
-  var cs=getComputedStyle(el),r=el.getBoundingClientRect();
-  return cs.display!=='none'&&cs.visibility!=='hidden'&&r.width>=260&&r.height>=40&&r.right>0&&r.left<window.innerWidth;
-}
-function liberaScroll(el){
-  /* fix0116 scroll: pagina mais comprida/rolavel, nada preso em 100vh */
-  document.documentElement.style.setProperty('overflow-y','auto','important');
-  document.documentElement.style.setProperty('height','auto','important');
-  document.body.style.setProperty('overflow-y','auto','important');
-  document.body.style.setProperty('height','auto','important');
-  document.body.style.setProperty('min-height','100%','important');
-  var n=el;
-  while(n&&n!==document.body){
-    n.style.setProperty('height','auto','important');
-    n.style.setProperty('max-height','none','important');
-    n.style.setProperty('overflow','visible','important');
-    n=n.parentElement;
-  }
-}
 function caixa(){
   var el=document.getElementById('thorFluxo0042'),f=faixa();
   if(!el){el=document.createElement('section');el.id='thorFluxo0042';
     el.setAttribute('aria-label','THOR responde e retruca');}
-  /* fix0116: faixa ao lado do JOGADA sem corte: host vira flex com wrap,
-     altura livre e overflow visivel (era o painel sumir na v39). */
-  if(f.host&&f.host!==document.body){
-    f.host.style.display='flex';f.host.style.flexWrap='wrap';
-    f.host.style.alignItems='stretch';f.host.style.gap='10px';
-    f.host.style.height='auto';f.host.style.maxHeight='none';f.host.style.overflow='visible';
-  }
   if(el.parentNode!==f.host||!document.body.contains(el)){
     if(f.after&&f.after.parentNode===f.host)f.host.insertBefore(el,f.after.nextSibling);
     else f.host.appendChild(el);
   }
-  el.style.display='block';el.style.visibility='visible';el.style.opacity='1';liberaScroll(el);
-  /* se mesmo assim ficou cortado/fora, barra propria logo abaixo da faixa:
-     visivel sempre, nunca some etapa/cena. */
-  if(!painelVisivel(el)&&f.host&&f.host!==document.body&&f.host.parentNode){
-    var barra=document.getElementById('thorFaixa0116');
-    if(!barra){barra=document.createElement('div');barra.id='thorFaixa0116';
-      barra.style.cssText='display:flex;flex-wrap:wrap;gap:10px;width:100%;box-sizing:border-box;margin:8px 0';}
-    if(barra.parentNode!==f.host.parentNode)f.host.parentNode.insertBefore(barra,f.host.nextSibling);
-    if(el.parentNode!==barra)barra.appendChild(el);
-    el.style.flex='1 1 100%';
-  }
+  el.style.display='block';el.style.visibility='visible';el.style.opacity='1';
   ['thorCurioso2310','thorLivre0031','thorLivre0041'].forEach(function(id){
     var v=document.getElementById(id);if(v)v.style.display='none';});
   escondeEstrelas();
@@ -8909,7 +8871,7 @@ function etapa1(){
     +'<div class="st"></div>');
   var ops=el.querySelector('.ops'),input=el.querySelector('input'),st=el.querySelector('.st');
   atualizaDesenhoNaEtapa1();
-  ['THOR, responde — tira tua dúvida dessa jogada','THOR, vc entendeu a jogada?','O que tu viu do meu desenho? Entendeu tudo?','Por que tu fez isso?','O posicionamento do vermelho tá bom?','Por que tu criou essa jogada? Qual teu pensamento?'].forEach(function(txt){
+  ['THOR, vc entendeu a jogada?','THOR, tira tua dúvida dessa jogada','O que tu viu do meu desenho? Entendeu tudo?','Por que tu fez isso?','O posicionamento do vermelho tá bom?','Por que tu criou essa jogada? Qual teu pensamento?'].forEach(function(txt){
     var b=document.createElement('button');b.type='button';b.textContent=txt;
     b.onclick=function(){if(txt.indexOf('entendeu a jogada')>=0){abreOpiniaoJogada('painel');return;}if(txt.indexOf('tira tua dúvida')>=0){abreDuvidaJogada('painel');return;}if(txt.indexOf('criou essa jogada')>=0){abrePensamento('painel',[]);return;}input.value=txt;el.querySelector('.enviar').click();};
     ops.appendChild(b);
@@ -9050,7 +9012,7 @@ function resetaProDesenhoNovo(sig){
 }
 function vigia(){
   var el=document.getElementById('thorFluxo0042');
-  if(!painelVisivel(el)){
+  if(!el||!document.body.contains(el)||el.style.display==='none'){
     caixa();
     if(etapa===1&&!ocupado)etapa1();
     return;
@@ -9076,7 +9038,7 @@ function vigia(){
   resetaProDesenhoNovo(sig); /* etapa 2/3/4 antiga nunca fica stuck */
 }
 
-/* fix0116: QUALQUER botao "THOR, responde" (painel direito, modal GOL/
+/* megapatch0055: QUALQUER botao "THOR, responde" (painel direito, modal GOL/
    proximo desafio, popout) abre a duvida dele da jogada em si.
    Captura antes do handler velho pra nao abrir resposta pronta/coordenada. */
 document.addEventListener('click',function(e){
@@ -9187,6 +9149,99 @@ guardaSnap();
 </script>
 
 
+<!-- fix0120 painel duvida sempre + scroll, sem nav/toggle, sem overlay -->
+<style>
+html,body{height:auto!important;min-height:100%!important;overflow-y:auto!important;overflow-x:hidden!important}
+body{position:static!important}
+#fix0120-painel{position:static!important;pointer-events:auto!important;box-sizing:border-box;max-width:640px;margin:10px;padding:14px;border:2px solid #7c3aed;border-radius:14px;background:#17102b;color:#fff;font-family:inherit}
+#fix0120-painel h3{margin:0 0 8px;font-size:18px}
+#fix0120-painel p{margin:0 0 10px;line-height:1.4}
+#fix0120-painel .fix0120-botoes{display:flex;flex-wrap:wrap;gap:8px}
+#fix0120-painel button{pointer-events:auto!important;cursor:pointer;border:1px solid #a78bfa;border-radius:999px;background:#2a1b4d;color:#fff;padding:9px 13px;font:inherit}
+#fix0120-painel button:hover{background:#3b2570}
+</style>
+<script>
+(function(){
+'use strict';
+function txt(el){return (el&&el.textContent||'').replace(/\s+/g,' ').trim();}
+function esconderNavToggle(){
+  document.querySelectorAll('a,button,[role="button"]').forEach(function(el){
+    if(el.closest&&el.closest('#fix0120-painel'))return;
+    var t=txt(el);
+    var r=el.getBoundingClientRect?el.getBoundingClientRect():{top:999};
+    if((t==='Quadro Tático'||t==='Replays'||t==='Desafio')&&r.top<220){el.style.display='none';}
+    if(/^THOR\s*[›>»]\s*(fechar|abrir)$/i.test(t)){el.style.display='none';}
+  });
+}
+function acharBotao(padroes){
+  var els=[].slice.call(document.querySelectorAll('button,a,[role="button"]'));
+  for(var i=0;i<padroes.length;i++){
+    for(var j=0;j<els.length;j++){
+      if(els[j].closest&&els[j].closest('#fix0120-painel'))continue;
+      if(padroes[i].test(txt(els[j]))&&els[j].offsetParent!==null)return els[j];
+    }
+  }
+  return null;
+}
+function acionar(tipo){
+  var mapa={
+    duvida:[/THOR,\s*responde/i,/tira tua dúvida/i],
+    entendeu:[/entendeu a jogada/i,/THOR,\s*responde/i],
+    pensamento:[/por que tu criou/i,/qual teu pensamento/i,/THOR,\s*cria essa jogada/i]
+  };
+  var b=acharBotao(mapa[tipo]||[]);
+  var aviso=document.getElementById('fix0120-aviso');
+  if(b){b.scrollIntoView({block:'center'});b.click();if(aviso)aviso.textContent='Abri aí do lado. Responde nos botões dele.';}
+  else if(aviso){aviso.textContent='Cria ou desenha a jogada primeiro, depois toca de novo.';}
+}
+function ancoraJogada(){
+  var els=[].slice.call(document.querySelectorAll('h1,h2,h3,h4,div,span'));
+  for(var i=0;i<els.length;i++){
+    if(txt(els[i])==='JOGADA'){
+      var el=els[i];
+      for(var k=0;k<5&&el.parentElement;k++){
+        el=el.parentElement;
+        var r=el.getBoundingClientRect();
+        if(r.width>160&&r.height>60)return el;
+      }
+      return els[i];
+    }
+  }
+  return null;
+}
+function garantirPainel(){
+  esconderNavToggle();
+  if(document.getElementById('fix0120-painel'))return;
+  var painel=document.createElement('section');
+  painel.id='fix0120-painel';
+  painel.innerHTML='<h3>THOR — dúvida da jogada</h3>'+
+    '<p id="fix0120-aviso">Ele lê o desenho atual e pergunta. Tu responde nos botões que ele coloca.</p>'+
+    '<div class="fix0120-botoes">'+
+    '<button type="button" data-fix0120="duvida">THOR, responde — tira tua dúvida</button>'+
+    '<button type="button" data-fix0120="entendeu">THOR, vc entendeu a jogada?</button>'+
+    '<button type="button" data-fix0120="pensamento">Por que tu criou essa jogada?</button>'+
+    '</div>';
+  painel.addEventListener('click',function(ev){
+    var b=ev.target.closest&&ev.target.closest('[data-fix0120]');
+    if(b)acionar(b.getAttribute('data-fix0120'));
+  });
+  var ancora=ancoraJogada();
+  if(ancora&&ancora.parentElement){ancora.parentElement.insertBefore(painel,ancora.nextSibling);}
+  else{
+    var canvas=document.querySelector('canvas');
+    if(canvas&&canvas.parentElement)canvas.parentElement.insertBefore(painel,canvas);
+    else document.body.insertBefore(painel,document.body.firstChild);
+  }
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',garantirPainel);
+else garantirPainel();
+setInterval(garantirPainel,1000);
+if(window.MutationObserver){
+  var obs=new MutationObserver(function(){garantirPainel();});
+  obs.observe(document.documentElement,{childList:true,subtree:true});
+}
+})();
+</script>
 
-<!-- latest v40 2027-01-02 -->
-<script>window.THOR_LATEST_VERSAO=40;document.title='THOR latest v40 · JOJO Haxball';</script>
+<!-- latest v41 2027-01-02 -->
+<script>window.THOR_LATEST_VERSAO=41;document.title='THOR latest v41 · JOJO Haxball';</script>
