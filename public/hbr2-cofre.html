@@ -157,6 +157,7 @@ html,body{overflow-x:hidden!important;max-width:100%}
 #cofreDuvidasList canvas{max-width:100%!important;height:auto!important}
 #cofreFeitas{margin:8px 0!important}
 .j18duvida{font-size:inherit!important;padding:inherit!important;margin:inherit!important}
+#cofreDuvidasList .j44card>*{order:0!important}/* ordem do DOM manda: replay, duvida, botoes */
 #j18Modal .j18duvida-pop{font-size:15px;line-height:1.5;background:#1d1838;border:1px solid #9b7cff;border-radius:12px;padding:10px 12px;margin:8px 0;overflow-wrap:anywhere}
 #j18Modal .j18timer{font-weight:900;font-variant-numeric:tabular-nums;background:#241f3d;border:1px solid #6d5bb5;border-radius:999px;padding:6px 12px;display:inline-block;margin:6px 0}
 @media(max-width:560px){#cofreDuvidasList>.cofre-chips button{padding:6px 9px!important;font-size:12.5px!important}#cofreDuvidasList article.card{padding:10px!important}}
@@ -2288,7 +2289,7 @@ function thorCalPop(btnId,popId,getDays,getSel,onPick){
             if(draft.texto||marcados.size||draft.veredito||(draft.anexos||[]).length)
               msg.textContent="↩ Rascunho restaurado — F5 não apaga. "+msg.textContent;
             row.append(enviar);avalBox.append(row);
-            card.append(cofreReplay(e),botoesBox,ta,avalBox,msg);root.append(card);});
+            const _replay=cofreReplay(e);const _duv=card.querySelector(".cofre-duvida-txt");const _tog=card.querySelector(".cofre-duvida-toggle");/* jojos 23:31: replay em cima, duvida e botoes EMBAIXO dele */card.append(_replay);if(_duv)card.append(_duv);if(_tog)card.append(_tog);card.append(botoesBox,ta,avalBox,msg);root.append(card);});
         }catch(err){root.innerHTML='<div class="empty">Dúvidas do cofre: '+err.message+'</div>';}
       }
       loadCofreDuvidas();
@@ -4135,6 +4136,9 @@ html body #thorInboxDialog>div:not(#j2310Top):not(#j2310Corpo){display:none!impo
 #thorInboxDialog.j2310-lista #thorInboxList{display:none!important}
 #thorInboxDialog.j2310-aberta #j2310Lista{display:none!important}
 #thorInboxDialog.j2310-aberta #thorInboxList{display:block!important}
+/* jojos 23:32: camada j44 escondia .thor-inbox-item (so .j44aberta) e a mensagem clicada abria vazia; na vista aberta o item aparece */
+#thorInboxDialog.j2310-aberta #thorInboxList .thor-inbox-item{display:block!important;visibility:visible!important;opacity:1!important}
+#j2310Fallback{display:none;padding:12px 4px;font-size:15px;line-height:1.55;color:#f6f3ff;white-space:pre-wrap;overflow-wrap:anywhere}
 .j2310Dia{color:#ffd34d;font-weight:900;font-size:12px;padding:12px 2px 4px}
 .j2310Item{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid #262144;padding:11px 2px;color:#f6f3ff;cursor:pointer;box-sizing:border-box;font:inherit}
 .j2310Item:active{background:#1a1733}
@@ -4220,6 +4224,14 @@ function abreMensagem(r){
  if(chips[idx])chips[idx].click();
  vista('j2310-aberta');
  setTimeout(dedupe,60);
+ /* nunca tela vazia: se o motor nao desenhou o detalhe, mostra o texto do recibo */
+ setTimeout(function(){var fb=$('j2310Fallback');if(!fb)return;
+  var item=document.querySelector('#thorInboxList .thor-inbox-item');
+  var ok=item&&item.textContent.replace(/\s+/g,' ').trim().length>20&&getComputedStyle(item).display!=='none';
+  if(ok){fb.style.display='none';fb.textContent='';return;}
+  fb.textContent=(fmtDia(diaDe(r))+' · '+(TIPO[r.sourceType]||r.sourceType||'THOR')+'\n\n'
+   +String(r.thorResponde||r.interpretacao||r.comentarioOriginal||(r.lance&&r.lance.label)||'Mensagem do THOR'));
+  fb.style.display='block';},350);
 }
 function fecha(){
  var m=$('thorInboxModal');if(m){m.classList.remove('aberto','jx-minimizado');}
@@ -4247,9 +4259,10 @@ function monta(){
   +'<button type="button" id="j2310X" aria-label="Fechar mensagens do THOR">✕</button>';
  var corpo=document.createElement('div');corpo.id='j2310Corpo';
  var lista=document.createElement('div');lista.id='j2310Lista';
- corpo.appendChild(lista);corpo.appendChild(listaMotor);
+ var fb=document.createElement('div');fb.id='j2310Fallback';
+ corpo.appendChild(lista);corpo.appendChild(fb);corpo.appendChild(listaMotor);
  d.prepend(corpo);d.prepend(top);
- top.querySelector('#j2310Voltar').onclick=function(){vista('j2310-lista');desenha();};
+ top.querySelector('#j2310Voltar').onclick=function(){var fb=$('j2310Fallback');if(fb){fb.style.display='none';fb.textContent='';}vista('j2310-lista');desenha();};
  top.querySelector('#j2310X').onclick=fecha;
  lista.addEventListener('click',function(e){
   if(e.target.id==='j2310Mais'){mostra+=15;desenha();return;}

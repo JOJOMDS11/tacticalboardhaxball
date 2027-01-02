@@ -3240,6 +3240,9 @@ html body #thorInboxDialog>div:not(#j2310Top):not(#j2310Corpo){display:none!impo
 #thorInboxDialog.j2310-lista #thorInboxList{display:none!important}
 #thorInboxDialog.j2310-aberta #j2310Lista{display:none!important}
 #thorInboxDialog.j2310-aberta #thorInboxList{display:block!important}
+/* jojos 23:32: camada j44 escondia .thor-inbox-item (so .j44aberta) e a mensagem clicada abria vazia; na vista aberta o item aparece */
+#thorInboxDialog.j2310-aberta #thorInboxList .thor-inbox-item{display:block!important;visibility:visible!important;opacity:1!important}
+#j2310Fallback{display:none;padding:12px 4px;font-size:15px;line-height:1.55;color:#f6f3ff;white-space:pre-wrap;overflow-wrap:anywhere}
 .j2310Dia{color:#ffd34d;font-weight:900;font-size:12px;padding:12px 2px 4px}
 .j2310Item{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid #262144;padding:11px 2px;color:#f6f3ff;cursor:pointer;box-sizing:border-box;font:inherit}
 .j2310Item:active{background:#1a1733}
@@ -3325,6 +3328,14 @@ function abreMensagem(r){
  if(chips[idx])chips[idx].click();
  vista('j2310-aberta');
  setTimeout(dedupe,60);
+ /* nunca tela vazia: se o motor nao desenhou o detalhe, mostra o texto do recibo */
+ setTimeout(function(){var fb=$('j2310Fallback');if(!fb)return;
+  var item=document.querySelector('#thorInboxList .thor-inbox-item');
+  var ok=item&&item.textContent.replace(/\s+/g,' ').trim().length>20&&getComputedStyle(item).display!=='none';
+  if(ok){fb.style.display='none';fb.textContent='';return;}
+  fb.textContent=(fmtDia(diaDe(r))+' · '+(TIPO[r.sourceType]||r.sourceType||'THOR')+'\n\n'
+   +String(r.thorResponde||r.interpretacao||r.comentarioOriginal||(r.lance&&r.lance.label)||'Mensagem do THOR'));
+  fb.style.display='block';},350);
 }
 function fecha(){
  var m=$('thorInboxModal');if(m){m.classList.remove('aberto','jx-minimizado');}
@@ -3352,9 +3363,10 @@ function monta(){
   +'<button type="button" id="j2310X" aria-label="Fechar mensagens do THOR">✕</button>';
  var corpo=document.createElement('div');corpo.id='j2310Corpo';
  var lista=document.createElement('div');lista.id='j2310Lista';
- corpo.appendChild(lista);corpo.appendChild(listaMotor);
+ var fb=document.createElement('div');fb.id='j2310Fallback';
+ corpo.appendChild(lista);corpo.appendChild(fb);corpo.appendChild(listaMotor);
  d.prepend(corpo);d.prepend(top);
- top.querySelector('#j2310Voltar').onclick=function(){vista('j2310-lista');desenha();};
+ top.querySelector('#j2310Voltar').onclick=function(){var fb=$('j2310Fallback');if(fb){fb.style.display='none';fb.textContent='';}vista('j2310-lista');desenha();};
  top.querySelector('#j2310X').onclick=fecha;
  lista.addEventListener('click',function(e){
   if(e.target.id==='j2310Mais'){mostra+=15;desenha();return;}
