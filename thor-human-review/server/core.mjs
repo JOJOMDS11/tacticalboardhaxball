@@ -1287,6 +1287,16 @@ export function wrapStoreRetry(storeRaw){
   setNew:(k,v)=>retry(()=>storeRaw.setNew(k,v)),
   set:(k,v)=>retry(()=>storeRaw.set?storeRaw.set(k,v):(async()=>{await storeRaw.delete(k).catch(()=>{});return storeRaw.setNew(k,v);})()),
   delete:k=>retry(()=>storeRaw.delete(k))};}
+// Nome real só de quem jogou (HBRA API/parser). Chat do replay
+// ("Gol de giu", "Velocidade da bola") nunca vira jogador.
+// nickreal-fix0111: definicao recolocada (blobs-fix0105 engoliu na regex).
+export const CHAT_NOME_RE = /^(gol|assist[êe]ncia|velocidade|posse|sequ[êe]ncia|current|streak|valendo|pode ir|a lista|a equipe|o primeiro|t[áa] l[áa]|vamos|vamo|bola|mente|cara|bora)\b|banidos|venceu|a marcar vence|de bola$/i;
+export function nickReal(nome) {
+  const n = String(nome || '').trim();
+  return n.length >= 2 && n.length <= 60 && !CHAT_NOME_RE.test(n) &&
+    !/^(GK|VL|PV)\s+(azul|vermelho)$/i.test(n) &&
+    !/^(red|blue|azul|vermelho)$/i.test(n) && !/^[a-z]{2}$/.test(n);
+}
 export const FONTE_NOME_REAL = f =>
   /hbra-api|parser-real|quem-jogou/i.test(String(f || ''));
 
