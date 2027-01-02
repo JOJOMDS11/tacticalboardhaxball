@@ -4606,7 +4606,147 @@ ancora();
   },true);
   agenda(); setTimeout(pinta,600); setTimeout(pinta,1600);
 })();
-</script><!--/jojos-thor-futuro-20270101--></body>
+</script><!--/jojos-thor-futuro-20270101--><!-- thor-inbox-lado-imessage-20270101-2223
+     Mensagens do THOR: fora do topo, no lado (canto esquerdo, discreto),
+     painel pequeno tipo iMessage no lado direito. Sem zip ainda: camada
+     pronta pra entrar no proximo pacote quando o jojos mandar.
+     Nao mexe em logica, voto, envio nem absorcao: so posicao/tamanho
+     e esconde botao duplicado colado (Concordo/Discordo/Quase/Retrucar x2). -->
+<style id="thor-inbox-imessage-css">
+  /* Botao: lado esquerdo, embaixo, pequeno. Nunca no topo/centro. */
+  .thor-inbox-btn-lado{
+    position:fixed !important; left:12px !important; right:auto !important;
+    top:auto !important; bottom:16px !important; transform:none !important;
+    width:auto !important; max-width:196px !important; min-height:34px !important;
+    height:auto !important; padding:7px 12px !important; margin:0 !important;
+    font-size:12px !important; font-weight:800 !important; letter-spacing:.02em !important;
+    line-height:1.15 !important; border-radius:999px !important;
+    z-index:2147483000 !important; box-shadow:0 6px 18px rgba(0,0,0,.45) !important;
+    white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis !important;
+  }
+  /* Painel: celularzinho no lado direito, nao tela cheia, nao gigante. */
+  .thor-inbox-painel-imessage{
+    position:fixed !important; right:12px !important; left:auto !important;
+    top:56px !important; bottom:12px !important; transform:none !important;
+    width:min(340px,92vw) !important; max-width:340px !important;
+    height:auto !important; max-height:calc(100vh - 68px) !important;
+    overflow-y:auto !important; overflow-x:hidden !important;
+    padding:10px !important; margin:0 !important; border-radius:18px !important;
+    font-size:13px !important; line-height:1.4 !important;
+    z-index:2147482999 !important; box-sizing:border-box !important;
+  }
+  .thor-inbox-painel-imessage *{ box-sizing:border-box !important; }
+  .thor-inbox-painel-imessage p,
+  .thor-inbox-painel-imessage div,
+  .thor-inbox-painel-imessage span{ font-size:13px !important; line-height:1.4 !important; }
+  .thor-inbox-painel-imessage h1,
+  .thor-inbox-painel-imessage h2,
+  .thor-inbox-painel-imessage h3{ font-size:14px !important; margin:6px 0 !important; }
+  /* Botoes compactos tipo iMessage: nada de oval gigante. */
+  .thor-inbox-painel-imessage button,
+  .thor-inbox-painel-imessage a[role="button"]{
+    min-height:34px !important; height:auto !important;
+    padding:6px 11px !important; margin:3px 2px !important;
+    font-size:12.5px !important; font-weight:700 !important; line-height:1.2 !important;
+    border-radius:999px !important; width:auto !important; max-width:100% !important;
+  }
+  .thor-inbox-painel-imessage textarea,
+  .thor-inbox-painel-imessage input[type="text"]{
+    width:100% !important; min-height:52px !important; height:auto !important;
+    padding:8px 10px !important; margin:6px 0 !important;
+    font-size:13px !important; line-height:1.35 !important; border-radius:12px !important;
+  }
+  /* Enviar resposta / complemento: largura do painel, altura normal. */
+  .thor-inbox-painel-imessage .thor-inbox-enviar-compacto{
+    display:block !important; width:100% !important; min-height:40px !important;
+    padding:9px 12px !important; font-size:13px !important; border-radius:999px !important;
+  }
+  @media (max-width:520px){
+    .thor-inbox-painel-imessage{ right:6px !important; top:48px !important;
+      width:min(330px,94vw) !important; max-height:calc(100vh - 56px) !important; }
+    .thor-inbox-btn-lado{ left:8px !important; bottom:10px !important; max-width:172px !important; }
+  }
+</style>
+<script id="thor-inbox-imessage-js">
+(function(){
+  if (window.__thorInboxImessage2223) return;
+  window.__thorInboxImessage2223 = true;
+
+  function txt(el){ return (el && (el.innerText || el.textContent) || '').replace(/\s+/g,' ').trim(); }
+  function limpo(s){ return s.replace(/[^A-Za-zÀ-ÿ ]/g,'').replace(/\s+/g,' ').trim().toLowerCase(); }
+
+  function acharBotao(){
+    var cands = Array.prototype.slice.call(document.querySelectorAll('button,a,[role="button"],div,span'));
+    var hits = cands.filter(function(el){
+      var t = txt(el);
+      return t.length <= 40 && /MENSAGENS DO THOR/i.test(t);
+    });
+    hits.sort(function(a,b){ return txt(a).length - txt(b).length; });
+    return hits[0] || null;
+  }
+
+  function acharPainel(){
+    var anchors = Array.prototype.slice.call(document.querySelectorAll('button,a,div,span'));
+    var alvo = null;
+    for (var i=0;i<anchors.length;i++){
+      var t = txt(anchors[i]);
+      if (t === 'Apagar esta mensagem' || t === 'Enviar resposta' || t === 'Enviar complemento'){ alvo = anchors[i]; break; }
+    }
+    if (!alvo) return null;
+    var el = alvo, melhor = null;
+    for (var n=0;n<8 && el && el !== document.body;n++){
+      el = el.parentElement;
+      if (!el || el === document.body) break;
+      var tt = txt(el);
+      if (tt.length > 200 && tt.length < 12000) melhor = el;
+      if (tt.length >= 12000) break;
+    }
+    return melhor;
+  }
+
+  function deduplicar(painel){
+    /* Esconde a 2a copia colada de Concordo/Discordo/Quase/Retrucar
+       dentro da mesma mensagem. Grupo de outra mensagem (longe, depois
+       de textarea) nao e escondido. Nao remove do DOM: so display none. */
+    var els = Array.prototype.slice.call(painel.querySelectorAll('button,textarea,input'));
+    var vistos = {};
+    els.forEach(function(el, idx){
+      if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT'){ vistos = {}; return; }
+      var k = limpo(txt(el));
+      if (['concordo','discordo','quase','retrucar'].indexOf(k) === -1) return;
+      if (vistos[k] !== undefined && idx - vistos[k] <= 10){
+        el.style.setProperty('display','none','important');
+        el.dataset.thorDupEscondido = '1';
+      } else {
+        vistos[k] = idx;
+      }
+    });
+  }
+
+  function aplicar(){
+    var btn = acharBotao();
+    if (btn) btn.classList.add('thor-inbox-btn-lado');
+    var painel = acharPainel();
+    if (painel){
+      painel.classList.add('thor-inbox-painel-imessage');
+      Array.prototype.forEach.call(painel.querySelectorAll('button'), function(b){
+        var t = limpo(txt(b));
+        if (t === 'enviar resposta' || t === 'enviar complemento' || t === 'apagar esta mensagem')
+          b.classList.add('thor-inbox-enviar-compacto');
+      });
+      deduplicar(painel);
+    }
+  }
+
+  var timer = null;
+  function agendar(){ clearTimeout(timer); timer = setTimeout(aplicar, 120); }
+  aplicar();
+  new MutationObserver(agendar).observe(document.documentElement, {childList:true, subtree:true});
+  window.addEventListener('resize', agendar);
+})();
+</script>
+
+</body>
 </html>
 <style>/*patch1705 modelos*/
 #dmBox1705 .dm-linha,section .dm-linha{border:3px solid #4a4066!important;border-radius:12px;padding:12px;margin:10px 0;background:#17132a}
